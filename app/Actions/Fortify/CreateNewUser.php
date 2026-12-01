@@ -98,6 +98,12 @@ class CreateNewUser implements CreatesNewUsers
             session()->put('google_ads_registration_pending', (string) Str::uuid());
         }
 
+        // Queue a one-time Meta Pixel conversion only after a successful
+        // committed registration, never on validation or Turnstile errors.
+        if (filled(config('services.meta_pixel.id'))) {
+            session()->put('meta_registration_pending', (string) Str::uuid());
+        }
+
         return $user;
     }
 }
