@@ -205,6 +205,33 @@ class MarketingFunnelTest extends TestCase
         $this->assertSame(1, $this->total('registered'));
     }
 
+    public function test_meta_utm_on_homepage_is_preserved_until_registration(): void
+    {
+        $this->get(route('home', [
+            'utm_source' => 'meta',
+            'utm_medium' => 'paid_social',
+            'utm_campaign' => 'launch-almenara',
+        ]))->assertOk();
+
+        // The homepage is not itself a registration-funnel counter.
+        $this->assertSame(0, $this->total('register_view'));
+
+        $this->get(route('register'))->assertOk();
+
+        $this->assertSame(1, $this->sourceTotal('meta_ads', 'register_view'));
+        $this->assertSame(0, $this->sourceTotal('unattributed', 'register_view'));
+    }
+
+    public function test_fbclid_alone_does_not_misclassify_organic_shares_as_ads(): void
+    {
+        $this->get(route('register', [
+            'fbclid' => 'possible-organic-share',
+        ]))->assertOk();
+
+        $this->assertSame(0, $this->sourceTotal('meta_ads', 'register_view'));
+        $this->assertSame(1, $this->sourceTotal('unattributed', 'register_view'));
+    }
+
     public function test_meta_organic_utm_does_not_count_as_paid_meta(): void
     {
         $this->get(route('register', [
