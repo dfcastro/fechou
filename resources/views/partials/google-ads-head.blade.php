@@ -41,6 +41,7 @@
             const pendingKey = 'negozia_google_ads_registration_pending_v1';
             const metaPendingKey = 'negozia_meta_ads_registration_pending_v1';
             let trackingStarted = false;
+            let metaInitialized = false;
             let lastMetaPage = null;
 
             function readStorage(type, key) {
@@ -85,6 +86,7 @@
                 }
 
                 if (trackingStarted) {
+                    ensureMetaPixel();
                     sendPendingRegistration();
                     sendPendingMetaRegistration();
                 }
@@ -109,12 +111,58 @@
                 removeStorage('sessionStorage', metaPendingKey);
             }
 
+            function isMetaMarketingPage() {
+                const path = window.location.pathname.replace(/\/+$/, '') || '/';
+                return ['/', '/para-empresas', '/register'].includes(path);
+            }
+
             function trackMetaPageView() {
-                if (!trackingStarted || !metaPixelId || typeof window.fbq !== 'function') return;
+                if (!trackingStarted || !metaPixelId || !isMetaMarketingPage()
+                    || typeof window.fbq !== 'function') return;
                 const page = window.location.pathname + window.location.search;
                 if (page === lastMetaPage) return;
                 lastMetaPage = page;
                 window.fbq('track', 'PageView');
+            }
+
+            function ensureMetaPixel() {
+                if (!trackingStarted || !metaPixelId) return;
+
+                // Avoid sending page URLs from quotes, admin or account areas.
+                // Only load for acquisition pages or a completed signup token.
+                const conversionPending = !!readStorage('sessionStorage', metaPendingKey)
+                    || !!document.querySelector('meta[name="negozia-meta-registration"]');
+                if (!isMetaMarketingPage() && !conversionPending) return;
+
+                if (!window.fbq) {
+                    const fbq = function () {
+                        if (fbq.callMethod) {
+                            fbq.callMethod.apply(fbq, arguments);
+                        } else {
+                            fbq.queue.push(arguments);
+                        }
+                    };
+                    fbq.queue = [];
+                    fbq.loaded = true;
+                    fbq.version = '2.0';
+                    window.fbq = fbq;
+                    window._fbq = fbq;
+
+                    const script = document.createElement('script');
+                    script.async = true;
+                    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+                    document.head.appendChild(script);
+                }
+
+                if (!metaInitialized) {
+                    // Prevent automatic advanced matching/button tracking.
+                    window.fbq('set', 'autoConfig', false, metaPixelId);
+                    window.fbq('init', metaPixelId);
+                    metaInitialized = true;
+                }
+
+                trackMetaPageView();
+                sendPendingMetaRegistration();
             }
 
             function startTracking() {
@@ -150,31 +198,7 @@
                     document.head.appendChild(script);
                 }
 
-                if (metaPixelId) {
-                    // The Meta SDK is not requested before explicit opt-in.
-                    if (!window.fbq) {
-                        const fbq = function () {
-                            if (fbq.callMethod) {
-                                fbq.callMethod.apply(fbq, arguments);
-                            } else {
-                                fbq.queue.push(arguments);
-                            }
-                        };
-                        fbq.queue = [];
-                        fbq.loaded = true;
-                        fbq.version = '2.0';
-                        window.fbq = fbq;
-                        window._fbq = fbq;
-
-                        const script = document.createElement('script');
-                        script.async = true;
-                        script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-                        document.head.appendChild(script);
-                    }
-                    window.fbq('init', metaPixelId);
-                    trackMetaPageView();
-                }
-
+                ensureMetaPixel();
                 sendPendingRegistration();
                 sendPendingMetaRegistration();
             }
@@ -266,6 +290,7 @@
 
             document.addEventListener('livewire:navigated', function () {
                 consumeRegistrationToken();
+                ensureMetaPixel();
                 trackMetaPageView();
             });
             document.addEventListener('DOMContentLoaded', function () {
