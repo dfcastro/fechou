@@ -104,4 +104,8 @@ return [
         'registration_label' => env('GOOGLE_ADS_REGISTRATION_LABEL'),
     ],
 
+    'meta_pixel' => [
+        'id' => env('META_PIXEL_ID'),
+    ],
+
 ];
