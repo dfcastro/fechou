@@ -179,6 +179,97 @@ class MarketingFunnelTest extends TestCase
             ->value('total');
     }
 
+    public function test_paid_meta_utm_follows_the_session_through_registration_without_storing_utm_values(): void
+    {
+        $this->createFreePlan();
+
+        $this->get(route('register', [
+            'utm_source' => 'meta',
+            'utm_medium' => 'paid_social',
+            'utm_campaign' => 'sensitive-campaign-name-not-stored',
+        ]))->assertOk();
+
+        $this->post(route('register.store'), $this->registrationData())
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertSame(1, $this->sourceTotal('meta_ads', 'register_view'));
+        $this->assertSame(1, $this->sourceTotal('meta_ads', 'register_submit'));
+        $this->assertSame(1, $this->sourceTotal('meta_ads', 'registered'));
+        $this->assertSame(0, $this->sourceTotal('unattributed', 'registered'));
+
+        $this->assertSame(
+            ['day', 'source', 'event', 'total'],
+            Schema::getColumnListing('marketing_funnel_channel_daily_counts')
+        );
+        $this->assertSame(1, $this->total('registered'));
+    }
+
+    public function test_meta_organic_utm_does_not_count_as_paid_meta(): void
+    {
+        $this->get(route('register', [
+            'utm_source' => 'instagram',
+            'utm_medium' => 'organic',
+        ]))->assertOk();
+
+        $this->assertSame(0, $this->sourceTotal('meta_ads', 'register_view'));
+        $this->assertSame(1, $this->sourceTotal('unattributed', 'register_view'));
+    }
+
+    public function test_expired_meta_session_source_is_not_attributed(): void
+    {
+        $this->get(route('register', [
+            'utm_source' => 'facebook',
+            'utm_medium' => 'cpc',
+        ]))->assertOk();
+
+        $this->withSession([
+            'marketing_funnel_source' => [
+                'source' => 'meta_ads',
+                'expires_at' => now()->subMinute()->getTimestamp(),
+            ],
+        ])->get(route('register'))->assertOk();
+
+        $this->assertSame(1, $this->sourceTotal('meta_ads', 'register_view'));
+        $this->assertSame(1, $this->sourceTotal('unattributed', 'register_view'));
+    }
+
+    public function test_meta_registration_conversion_is_queued_only_after_success(): void
+    {
+        config()->set('services.meta_pixel.id', '123456789012345');
+        $this->createFreePlan();
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('Divulgue seus serviços gratuitamente')
+            ->assertSee('negozia_ads_consent_v2')
+            ->assertSee('CompleteRegistration');
+
+        $invalidData = $this->registrationData();
+        $invalidData['email'] = 'invalid-email';
+
+        $this->post(route('register.store'), $invalidData)
+            ->assertSessionHasErrors('email')
+            ->assertSessionMissing('meta_registration_pending');
+
+        $this->post(route('register.store'), $this->registrationData())
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('meta_registration_pending');
+
+        $this->assertSame(1, $this->total('registered'));
+    }
+
+    public function test_meta_pixel_is_not_included_without_configuration(): void
+    {
+        config()->set('services.meta_pixel.id', null);
+        config()->set('services.google_ads.id', null);
+        config()->set('services.google_ads.registration_label', null);
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertDontSee('connect.facebook.net/en_US/fbevents.js');
+    }
+
     public function test_google_ads_marker_is_classified_without_storing_click_id(): void
     {
         $this->get(route('for-businesses', [
