@@ -15,6 +15,11 @@ class TrackMarketingFunnel
 
     public function handle(Request $request, Closure $next): Response
     {
+        // Landing ads may point to the homepage before reaching /register.
+        if ($request->isMethod('GET') && $request->routeIs('home')) {
+            $this->funnel->rememberSource($request);
+        }
+
         if ($request->isMethod('POST') && $request->is('register')) {
             $this->funnel->record('register_submit');
         }
