@@ -92,7 +92,7 @@
 
             function sendPendingRegistration() {
                 const token = readStorage('sessionStorage', pendingKey);
-                if (!token || typeof window.gtag !== 'function') return;
+                if (!adsId || !registrationLabel || !token || typeof window.gtag !== 'function') return;
                 window.gtag('event', 'conversion', {
                     send_to: adsId + '/' + registrationLabel,
                     value: 1.0,
@@ -215,7 +215,11 @@
                         banner.remove();
                         showPreferenceButton();
                         if (decision === 'granted') {
-                            if (!trackingStarted) startTracking();
+                            if (!trackingStarted) {
+                                startTracking();
+                            } else if (adsId && registrationLabel && typeof window.gtag === 'function') {
+                                window.gtag('consent', 'update', { ad_storage: 'granted' });
+                            }
                         } else {
                             // Do not save or report a pending registration on rejection.
                             removeStorage('sessionStorage', pendingKey);
@@ -267,6 +271,10 @@
             document.addEventListener('DOMContentLoaded', function () {
                 consumeRegistrationToken();
                 const choice = readStorage('localStorage', consentKey);
+                if (choice === 'denied') {
+                    removeStorage('sessionStorage', pendingKey);
+                    removeStorage('sessionStorage', metaPendingKey);
+                }
                 if (choice === 'granted' || choice === 'denied') {
                     showPreferenceButton();
                 } else {
