@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::get(
     '/',
     [PublicMarketplaceController::class, 'home']
-)->name('home');
+)->middleware(TrackMarketingFunnel::class)->name('home');
 
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 
