@@ -36,6 +36,15 @@ class MarketingFunnelService
         'unattributed',
     ];
 
+    /**
+     * Capture a paid source on the public homepage before the visitor moves
+     * to /register. No event or identifying data is recorded here.
+     */
+    public function rememberSource(Request $request): void
+    {
+        $this->channelFor($request);
+    }
+
     public function record(string $event): void
     {
         if (! in_array($event, self::EVENTS, true)) {
