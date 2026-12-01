@@ -2,6 +2,8 @@
     $googleAdsId = config('services.google_ads.id');
     $googleAdsLabel = config('services.google_ads.registration_label');
     $googleAdsRegistrationToken = null;
+    $metaPixelId = config('services.meta_pixel.id');
+    $metaRegistrationToken = null;
 
     // Dashboard can redirect first-time users to onboarding.
     // Read the token only on the first actual onboarding page render.
@@ -9,11 +11,20 @@
         && request()->routeIs('onboarding') && auth()->check()) {
         $googleAdsRegistrationToken = session()->pull('google_ads_registration_pending');
     }
+
+    // Only a successful new registration creates this one-time marker.
+    if (filled($metaPixelId)
+        && request()->routeIs('onboarding', 'dashboard') && auth()->check()) {
+        $metaRegistrationToken = session()->pull('meta_registration_pending');
+    }
 @endphp
 
-@if (filled($googleAdsId) && filled($googleAdsLabel))
+@if ((filled($googleAdsId) && filled($googleAdsLabel)) || filled($metaPixelId))
     @if ($googleAdsRegistrationToken)
         <meta name="negozia-ads-registration" content="{{ $googleAdsRegistrationToken }}">
+    @endif
+    @if ($metaRegistrationToken)
+        <meta name="negozia-meta-registration" content="{{ $metaRegistrationToken }}">
     @endif
     <script>
         (function () {
@@ -21,9 +32,16 @@
 
             const adsId = @json($googleAdsId);
             const registrationLabel = @json($googleAdsLabel);
-            const consentKey = 'negozia_google_ads_consent_v1';
+            const metaPixelId = @json($metaPixelId);
+            // A new opt-in is required when Meta is introduced; a previous
+            // Google-only choice must not be reused as Meta consent.
+            const consentKey = metaPixelId
+                ? 'negozia_ads_consent_v2'
+                : 'negozia_google_ads_consent_v1';
             const pendingKey = 'negozia_google_ads_registration_pending_v1';
+            const metaPendingKey = 'negozia_meta_ads_registration_pending_v1';
             let trackingStarted = false;
+            let lastMetaPage = null;
 
             function readStorage(type, key) {
                 try {
@@ -52,13 +70,24 @@
             // Read the token from the onboarding DOM only once. Pre-queueing it
             // earlier would send two conversions when consent is already granted.
             function consumeRegistrationToken() {
-                const tag = document.querySelector('meta[name="negozia-ads-registration"]');
-                if (!tag) return;
-                const token = tag.getAttribute('content');
-                tag.remove();
-                if (!token) return;
-                writeStorage('sessionStorage', pendingKey, token);
-                if (trackingStarted) sendPendingRegistration();
+                const googleTag = document.querySelector('meta[name="negozia-ads-registration"]');
+                if (googleTag) {
+                    const token = googleTag.getAttribute('content');
+                    googleTag.remove();
+                    if (token) writeStorage('sessionStorage', pendingKey, token);
+                }
+
+                const metaTag = document.querySelector('meta[name="negozia-meta-registration"]');
+                if (metaTag) {
+                    const token = metaTag.getAttribute('content');
+                    metaTag.remove();
+                    if (token) writeStorage('sessionStorage', metaPendingKey, token);
+                }
+
+                if (trackingStarted) {
+                    sendPendingRegistration();
+                    sendPendingMetaRegistration();
+                }
             }
 
             function sendPendingRegistration() {
@@ -73,38 +102,81 @@
                 removeStorage('sessionStorage', pendingKey);
             }
 
+            function sendPendingMetaRegistration() {
+                const token = readStorage('sessionStorage', metaPendingKey);
+                if (!metaPixelId || !token || typeof window.fbq !== 'function') return;
+                window.fbq('track', 'CompleteRegistration', {}, { eventID: token });
+                removeStorage('sessionStorage', metaPendingKey);
+            }
+
+            function trackMetaPageView() {
+                if (!trackingStarted || !metaPixelId || typeof window.fbq !== 'function') return;
+                const page = window.location.pathname + window.location.search;
+                if (page === lastMetaPage) return;
+                lastMetaPage = page;
+                window.fbq('track', 'PageView');
+            }
+
             function startTracking() {
                 if (trackingStarted) return;
                 trackingStarted = true;
 
-                // Basic consent mode: no Google request before explicit opt-in.
-                window.dataLayer = window.dataLayer || [];
-                window.gtag = window.gtag || function () {
-                    window.dataLayer.push(arguments);
-                };
+                if (adsId && registrationLabel) {
+                    // Basic consent mode: no Google request before explicit opt-in.
+                    window.dataLayer = window.dataLayer || [];
+                    window.gtag = window.gtag || function () {
+                        window.dataLayer.push(arguments);
+                    };
+    
+                    window.gtag('consent', 'default', {
+                        ad_storage: 'denied',
+                        ad_user_data: 'denied',
+                        ad_personalization: 'denied',
+                        analytics_storage: 'denied'
+                    });
+                    window.gtag('consent', 'update', {
+                        ad_storage: 'granted',
+                        ad_user_data: 'denied',
+                        ad_personalization: 'denied',
+                        analytics_storage: 'denied'
+                    });
+                    window.gtag('js', new Date());
+                    window.gtag('config', adsId);
+    
+                    const script = document.createElement('script');
+                    script.async = true;
+                    script.src = 'https://www.googletagmanager.com/gtag/js?id='
+                        + encodeURIComponent(adsId);
+                    document.head.appendChild(script);
+                }
 
-                window.gtag('consent', 'default', {
-                    ad_storage: 'denied',
-                    ad_user_data: 'denied',
-                    ad_personalization: 'denied',
-                    analytics_storage: 'denied'
-                });
-                window.gtag('consent', 'update', {
-                    ad_storage: 'granted',
-                    ad_user_data: 'denied',
-                    ad_personalization: 'denied',
-                    analytics_storage: 'denied'
-                });
-                window.gtag('js', new Date());
-                window.gtag('config', adsId);
+                if (metaPixelId) {
+                    // The Meta SDK is not requested before explicit opt-in.
+                    if (!window.fbq) {
+                        const fbq = function () {
+                            if (fbq.callMethod) {
+                                fbq.callMethod.apply(fbq, arguments);
+                            } else {
+                                fbq.queue.push(arguments);
+                            }
+                        };
+                        fbq.queue = [];
+                        fbq.loaded = true;
+                        fbq.version = '2.0';
+                        window.fbq = fbq;
+                        window._fbq = fbq;
 
-                const script = document.createElement('script');
-                script.async = true;
-                script.src = 'https://www.googletagmanager.com/gtag/js?id='
-                    + encodeURIComponent(adsId);
-                document.head.appendChild(script);
+                        const script = document.createElement('script');
+                        script.async = true;
+                        script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+                        document.head.appendChild(script);
+                    }
+                    window.fbq('init', metaPixelId);
+                    trackMetaPageView();
+                }
 
                 sendPendingRegistration();
+                sendPendingMetaRegistration();
             }
 
             function showConsentBanner() {
@@ -120,9 +192,11 @@
                     + 'box-shadow:0 10px 35px rgba(0,0,0,.16);font:14px/1.5 sans-serif';
 
                 const message = document.createElement('p');
-                message.textContent = 'Podemos usar cookies de publicidade do Google '
+                const providers = (adsId && registrationLabel ? 'Google' : '')
+                    + (metaPixelId ? (adsId && registrationLabel ? ' e Meta' : 'Meta') : '');
+                message.textContent = 'Podemos usar cookies de publicidade (' + providers + ') '
                     + 'para medir visitas e cadastros provenientes dos anúncios. '
-                    + 'Você pode aceitar ou recusar. O NegoZia funciona normalmente sem esses cookies.';
+                    + 'Você pode aceitar ou recusar. O Negozia funciona normalmente sem esses cookies.';
                 message.style.margin = '0 0 12px';
 
                 const choices = document.createElement('div');
@@ -141,13 +215,18 @@
                         banner.remove();
                         showPreferenceButton();
                         if (decision === 'granted') {
+                            if (!trackingStarted) startTracking();
+                        } else {
+                            // Do not save or report a pending registration on rejection.
+                            removeStorage('sessionStorage', pendingKey);
+                            removeStorage('sessionStorage', metaPendingKey);
                             if (trackingStarted) {
-                                window.gtag('consent', 'update', { ad_storage: 'granted' });
-                            } else {
-                                startTracking();
+                                if (adsId && registrationLabel && typeof window.gtag === 'function') {
+                                    window.gtag('consent', 'update', { ad_storage: 'denied' });
+                                }
+                                // The Meta SDK cannot be unloaded safely after opt-out.
+                                if (metaPixelId) window.location.reload();
                             }
-                        } else if (trackingStarted) {
-                            window.gtag('consent', 'update', { ad_storage: 'denied' });
                         }
                     });
                     choices.appendChild(button);
@@ -181,7 +260,10 @@
                 startTracking();
             }
 
-            document.addEventListener('livewire:navigated', consumeRegistrationToken);
+            document.addEventListener('livewire:navigated', function () {
+                consumeRegistrationToken();
+                trackMetaPageView();
+            });
             document.addEventListener('DOMContentLoaded', function () {
                 consumeRegistrationToken();
                 const choice = readStorage('localStorage', consentKey);
