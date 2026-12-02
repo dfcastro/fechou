@@ -3,11 +3,11 @@
 
         <div class="text-center">
             <h1 class="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-                Crie sua conta grátis
+                Divulgue seus serviços gratuitamente
             </h1>
 
             <p class="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-                Comece a organizar clientes e enviar propostas profissionais em poucos minutos.
+                Crie seu perfil profissional, apresente seus serviços e organize seus orçamentos em um só lugar.
             </p>
         </div>
 

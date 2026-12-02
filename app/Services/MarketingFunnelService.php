@@ -12,10 +12,10 @@ use Throwable;
  *
  * The existing Laravel session remembers only the coarse source category
  * for a maximum of 30 minutes to attribute the steps of one registration
- * journey. We do not set another cookie or retain the Google click ID.
+ * journey. We do not set another cookie or retain click IDs or UTM values.
  *
  * Neither table represents unique visitors, nor is this a verified
- * Google Ads conversion attribution system.
+ * advertising conversion attribution system.
  */
 class MarketingFunnelService
 {
@@ -32,8 +32,18 @@ class MarketingFunnelService
 
     public const CHANNELS = [
         'google_ads',
+        'meta_ads',
         'unattributed',
     ];
+
+    /**
+     * Capture a paid source on the public homepage before the visitor moves
+     * to /register. No event or identifying data is recorded here.
+     */
+    public function rememberSource(Request $request): void
+    {
+        $this->channelFor($request);
+    }
 
     public function record(string $event): void
     {
@@ -81,9 +91,10 @@ class MarketingFunnelService
     }
 
     /**
-     * Only the presence of a Google click parameter is inspected, never its
-     * value. Manual UTMs are accepted only when they identify Google + paid
-     * search. This is an indication of source, not fraud-proof attribution.
+     * Google click IDs are only checked for presence. Meta Ads is identified
+     * through explicit paid-social UTMs, not fbclid alone (which may also
+     * originate from organic shares). No click IDs or UTM values are retained.
+     * Classification is indicative, not verified ad attribution.
      */
     private function channelFor(Request $request): string
     {
@@ -120,13 +131,27 @@ class MarketingFunnelService
             return 'google_ads';
         }
 
+        $hasMetaPaidUtm = is_string($source)
+            && is_string($medium)
+            && in_array(strtolower(trim($source)), ['meta', 'facebook', 'instagram'], true)
+            && in_array(strtolower(trim($medium)), ['paid_social', 'paidsocial', 'cpc', 'ppc', 'paid'], true);
+
+        if ($hasMetaPaidUtm) {
+            $request->session()->put('marketing_funnel_source', [
+                'source' => 'meta_ads',
+                'expires_at' => now()->addMinutes(30)->getTimestamp(),
+            ]);
+
+            return 'meta_ads';
+        }
+
         $sessionSource = $request->session()->get('marketing_funnel_source');
 
         if (is_array($sessionSource)
-            && ($sessionSource['source'] ?? null) === 'google_ads'
+            && in_array($sessionSource['source'] ?? null, ['google_ads', 'meta_ads'], true)
             && is_numeric($sessionSource['expires_at'] ?? null)
             && (int) $sessionSource['expires_at'] >= now()->getTimestamp()) {
-            return 'google_ads';
+            return $sessionSource['source'];
         }
 
         return 'unattributed';

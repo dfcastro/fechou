@@ -554,7 +554,7 @@ public function engagementDetail(
             </h2>
             <p class="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
                 Contagens diárias agregadas de todo o site, a partir da implantação desta melhoria.
-                Não são visitantes únicos nem cliques atribuídos exclusivamente ao Google Ads.
+                Não são visitantes únicos nem cliques atribuídos exclusivamente a anúncios.
                 Sem armazenamento de IP, e-mail, senha ou identificadores no relatório.
             </p>
         </div>
@@ -576,6 +576,7 @@ public function engagementDetail(
         $channelFunnel = $this->marketingFunnelChannels;
         $channelRows = [
             ['label' => 'Google Ads identificado', 'key' => 'google_ads'],
+            ['label' => 'Meta Ads identificada', 'key' => 'meta_ads'],
             ['label' => 'Origem não identificada', 'key' => 'unattributed'],
         ];
         $channelColumns = [
@@ -594,8 +595,9 @@ public function engagementDetail(
             </h2>
             <p class="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
                 Somente contagens novas a partir da implantação desta separação.
-                Google Ads identificado por gclid, gbraid, wbraid ou parâmetros UTM de pesquisa paga;
-                não é uma atribuição verificada nem corresponde necessariamente aos cliques do Google Ads.
+                Google Ads identificado por gclid, gbraid, wbraid ou UTM de pesquisa paga.
+                Meta Ads identificada por UTM de mídia social paga (utm_source e utm_medium).
+                São indicações de origem, não atribuições verificadas nem números de cliques das plataformas.
                 Origem não identificada pode incluir acesso direto, orgânico, robôs e outras fontes.
                 Não são visitantes únicos. Visitas de administradores autenticados são excluídas;
                 testes anônimos em janela privada não podem ser identificados como internos.
