@@ -188,7 +188,11 @@
                 </a>
             </div>
         @else
-            <div class="mt-7 grid items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div @class([
+                'mt-7 grid items-stretch gap-5 sm:grid-cols-2',
+                'xl:grid-cols-2' => $businesses->total() === 1,
+                'xl:grid-cols-3' => $businesses->total() !== 1,
+            ])>
                 @foreach ($businesses as $business)
                     @php
                         $workPhoto = $business->portfolioPhotos->first();
