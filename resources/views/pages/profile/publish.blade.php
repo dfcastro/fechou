@@ -457,7 +457,7 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
 
             <div class="grid gap-4 sm:grid-cols-[112px_1fr] sm:items-center">
                 <div class="flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-emerald-200 bg-white text-3xl font-bold text-emerald-700 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-                    @if ($profilePhoto)
+                    @if ($profilePhoto && in_array(strtolower($profilePhoto->getClientOriginalExtension()), ['jpg', 'jpeg', 'png', 'webp'], true))
                         <img src="{{ $profilePhoto->temporaryUrl() }}" alt="Prévia da foto de perfil" class="h-full w-full object-cover">
                     @elseif (auth()->user()?->business?->profile_photo_path)
                         <img src="{{ asset('storage/'.auth()->user()->business->profile_photo_path) }}" alt="Foto atual do perfil" class="h-full w-full object-cover">
@@ -517,6 +517,7 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
                             </div>
                         @endforeach
                         @foreach ($portfolioUploads as $index => $upload)
+                            @continue(!in_array(strtolower($upload->getClientOriginalExtension()), ['jpg', 'jpeg', 'png', 'webp'], true))
                             <div wire:key="portfolio-new-{{ $index }}" class="overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30">
                                 <img src="{{ $upload->temporaryUrl() }}" alt="Prévia da foto de trabalho" class="aspect-[4/3] w-full object-cover">
                                 <p class="p-2 text-center text-xs font-medium text-emerald-700 dark:text-emerald-300">Nova foto — ainda não salva</p>
