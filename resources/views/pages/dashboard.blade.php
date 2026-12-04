@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\PlanFeature;
+use App\Models\Business;
 use App\Models\Quote;
 use App\Services\SubscriptionService;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +44,21 @@ new #[Title('Dashboard | Negozia')]
     public function business()
     {
         return Auth::user()->business;
+    }
+
+    #[Computed]
+    public function hasPublicProfile(): bool
+    {
+        if (! $this->business) {
+            return false;
+        }
+
+        // Só mostra "publicado" quando o perfil realmente aparece
+        // no catálogo (cidade, serviços e slug configurados).
+        return Business::query()
+            ->whereKey($this->business->id)
+            ->publiclyListed()
+            ->exists();
     }
 
     /*
@@ -2188,6 +2204,34 @@ new #[Title('Dashboard | Negozia')]
                                 durante a criação.
                             </p>
 
+                        </div>
+
+                        <div class="mt-5 rounded-xl border border-zinc-200 bg-white/80 p-4 dark:border-zinc-700 dark:bg-zinc-950/40">
+                            @if ($this->hasPublicProfile)
+                                <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                    Seu perfil já está publicado no Negozia.
+                                </p>
+                                <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                                    Compartilhe seu link público com possíveis clientes.
+                                </p>
+                                <a href="{{ route('marketplace.show', $this->business->public_slug) }}"
+                                    target="_blank" rel="noopener noreferrer"
+                                    class="mt-3 inline-flex text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                                    Ver meu perfil público →
+                                </a>
+                            @else
+                                <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                    Quer divulgar seus serviços gratuitamente?
+                                </p>
+                                <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                                    Complete e publique seu perfil para aparecer no catálogo de profissionais do Negozia.
+                                    Isso é independente de criar uma proposta.
+                                </p>
+                                <a href="{{ route('settings.business') }}" wire:navigate
+                                    class="mt-3 inline-flex items-center rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-500 dark:text-emerald-400 dark:hover:bg-emerald-950/40">
+                                    Configurar perfil público
+                                </a>
+                            @endif
                         </div>
 
                     </div>
