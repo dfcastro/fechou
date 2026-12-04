@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Business;
+
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -40,6 +42,33 @@ class BrazilianCityService
             'SE' => 'Sergipe',
             'TO' => 'Tocantins',
         ];
+    }
+
+    /**
+     * Only places with published professionals appear in public searches.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function listedCities(): array
+    {
+        return Business::query()
+            ->publiclyListed()
+            ->where('city', '<>', '')
+            ->select(['city', 'state'])
+            ->distinct()
+            ->orderBy('city')
+            ->orderBy('state')
+            ->get()
+            ->map(function (Business $business): array {
+                $uf = strtoupper(trim((string) $business->state));
+                $city = trim((string) $business->city);
+
+                return [
+                    'value' => $uf !== '' ? $uf.'|'.$city : $city,
+                    'label' => $uf !== '' ? $city.' — '.$uf : $city,
+                ];
+            })
+            ->all();
     }
 
     /** @return list<string> */
