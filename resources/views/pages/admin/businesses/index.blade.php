@@ -14,8 +14,14 @@ class extends Component
     use WithPagination;
 
     public string $search = '';
+    public string $activationFilter = 'all';
 
     public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedActivationFilter(): void
     {
         $this->resetPage();
     }
@@ -74,6 +80,22 @@ class extends Component
                         }
                     );
                 }
+            )
+            ->when(
+                $this->activationFilter === 'onboarding_pending',
+                fn (Builder $query) => $query->whereNull('onboarding_completed_at')
+            )
+            ->when(
+                $this->activationFilter === 'without_quote',
+                fn (Builder $query) => $query->doesntHave('quotes')
+            )
+            ->when(
+                $this->activationFilter === 'with_quote',
+                fn (Builder $query) => $query->has('quotes')
+            )
+            ->when(
+                $this->activationFilter === 'public_profile',
+                fn (Builder $query) => $query->publiclyListed()
             )
             ->orderByDesc('created_at')
             ->paginate(15);
@@ -342,7 +364,8 @@ class extends Component
             dark:bg-zinc-900
         "
     >
-        <div class="relative">
+        <div class="grid gap-3 sm:grid-cols-3">
+            <div class="relative sm:col-span-2">
             <input
                 type="search"
                 wire:model.live.debounce.400ms="search"
@@ -365,6 +388,20 @@ class extends Component
                     dark:focus:ring-zinc-800
                 "
             >
+            </div>
+            <div>
+                <label for="activation-filter" class="mb-1 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    Etapa de ativação
+                </label>
+                <select id="activation-filter" wire:model.live="activationFilter"
+                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                    <option value="all">Todas as empresas</option>
+                    <option value="onboarding_pending">Configuração pendente</option>
+                    <option value="without_quote">Sem propostas</option>
+                    <option value="with_quote">Com propostas</option>
+                    <option value="public_profile">Perfil público publicado</option>
+                </select>
+            </div>
         </div>
     </div>
 
