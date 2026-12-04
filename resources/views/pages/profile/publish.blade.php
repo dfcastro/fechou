@@ -1,0 +1,302 @@
+<?php
+
+use App\Models\Business;
+use App\Models\Service;
+use App\Models\ServiceCategory;
+use App\Support\BrazilianInput;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+new #[Title('Divulgar meus serviços | Negozia')] class extends Component
+{
+    public string $city = '';
+
+    public string $whatsapp = '';
+
+    public string $categoryId = '';
+
+    public array $serviceIds = [];
+
+    public string $description = '';
+
+    public bool $published = false;
+
+    public string $publicUrl = '';
+
+    public function mount(): void
+    {
+        $business = Auth::user()?->business;
+
+        if (! $business || ! $business->onboarding_completed_at) {
+            $this->redirectRoute('onboarding', navigate: true);
+
+            return;
+        }
+
+        $this->city = $business->city ?? '';
+        $this->whatsapp = $business->whatsapp ?? '';
+        $this->description = $business->public_description ?? '';
+
+        $selectedServices = $business->services()
+            ->where('services.active', true)
+            ->orderBy('services.sort_order')
+            ->get(['services.id', 'services.service_category_id']);
+
+        $firstService = $selectedServices->first();
+        $this->categoryId = $firstService
+            ? (string) $firstService->service_category_id
+            : '';
+
+        $this->serviceIds = $selectedServices
+            ->filter(fn (Service $service) => (string) $service->service_category_id === $this->categoryId)
+            ->pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->values()
+            ->all();
+
+        $this->published = Business::query()
+            ->whereKey($business->id)
+            ->publiclyListed()
+            ->exists();
+
+        if ($this->published) {
+            $this->publicUrl = route('marketplace.show', $business->public_slug);
+        }
+    }
+
+    #[Computed]
+    public function categories()
+    {
+        return ServiceCategory::query()
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+    }
+
+    #[Computed]
+    public function services()
+    {
+        if ($this->categoryId === '') {
+            return collect();
+        }
+
+        return Service::query()
+            ->where('service_category_id', (int) $this->categoryId)
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function updatedCategoryId(): void
+    {
+        $this->serviceIds = [];
+        unset($this->services);
+    }
+
+    public function save(): void
+    {
+        $business = Auth::user()?->business;
+
+        abort_unless($business && $business->onboarding_completed_at, 403);
+
+        $validated = $this->validate([
+            'city' => ['required', 'string', 'max:255'],
+            'whatsapp' => ['required', 'string', 'max:30'],
+            'categoryId' => [
+                'required',
+                'integer',
+                Rule::exists('service_categories', 'id')->where('active', true),
+            ],
+            'serviceIds' => ['required', 'array', 'min:1'],
+            'serviceIds.*' => [
+                'required',
+                'integer',
+                Rule::exists('services', 'id')
+                    ->where('service_category_id', (int) $this->categoryId)
+                    ->where('active', true),
+            ],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'city.required' => 'Informe a cidade onde você presta serviços.',
+            'whatsapp.required' => 'Informe o WhatsApp para receber contatos.',
+            'categoryId.required' => 'Escolha a categoria de serviços.',
+            'serviceIds.required' => 'Selecione pelo menos um serviço.',
+            'serviceIds.min' => 'Selecione pelo menos um serviço.',
+            'serviceIds.*.exists' => 'Selecione apenas serviços ativos da categoria escolhida.',
+        ]);
+
+        $ids = array_values(array_unique(array_map('intval', $validated['serviceIds'])));
+
+        $services = Service::query()
+            ->whereIn('id', $ids)
+            ->where('service_category_id', (int) $validated['categoryId'])
+            ->where('active', true)
+            ->orderBy('sort_order')
+            ->get();
+
+        if ($services->count() !== count($ids)) {
+            $this->addError('serviceIds', 'Selecione apenas serviços válidos da categoria.');
+
+            return;
+        }
+
+        // Usa a mesma regra da tela "Minha empresa", mantendo o link antigo.
+        $slug = $business->public_slug;
+        if (blank($slug)) {
+            $slug = (Str::slug($business->name) ?: 'empresa').'-'.$business->id;
+        }
+
+        DB::transaction(function () use ($business, $validated, $services, $slug): void {
+            $business->update([
+                'city' => trim($validated['city']),
+                'whatsapp' => BrazilianInput::phone($validated['whatsapp']),
+                'public_description' => trim($validated['description'] ?? '') ?: null,
+                'public_services' => $services->pluck('name')->implode(', '),
+                'public_slug' => $slug,
+                'public_profile_enabled' => true,
+            ]);
+
+            $business->services()->sync($services->pluck('id')->all());
+        });
+
+        $this->published = true;
+        $this->publicUrl = route('marketplace.show', $slug);
+
+        session()->flash('success', 'Seu perfil foi publicado! Compartilhe o link com seus clientes.');
+    }
+};
+?>
+
+<div class="mx-auto w-full max-w-3xl space-y-6">
+    <header class="space-y-2">
+        <p class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
+            Divulgação gratuita
+        </p>
+        <h1 class="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+            {{ $published ? 'Seu perfil profissional' : 'Publique seus serviços no Negozia' }}
+        </h1>
+        <p class="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+            Apareça no catálogo de profissionais da sua cidade. Informe onde atende e escolha seus serviços:
+            não é necessário criar uma proposta para publicar o perfil.
+        </p>
+    </header>
+
+    @if ($published)
+        <section class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-900 dark:bg-emerald-950/30">
+            <p class="font-semibold text-emerald-900 dark:text-emerald-200">Perfil publicado com sucesso!</p>
+            <p class="mt-1 text-sm text-emerald-900/80 dark:text-emerald-200/80">
+                Seu perfil já está disponível para quem procura serviços na sua cidade.
+            </p>
+            <a href="{{ $publicUrl }}" target="_blank" rel="noopener noreferrer"
+                class="mt-3 inline-flex items-center text-sm font-semibold text-emerald-700 underline dark:text-emerald-400">
+                Ver meu perfil público ↗
+            </a>
+        </section>
+    @endif
+
+    <form wire:submit="save" class="space-y-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7 dark:border-zinc-800 dark:bg-zinc-900">
+        <div class="space-y-1">
+            <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Dados do seu perfil</h2>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                O perfil publicado exibirá seu nome profissional, cidade, serviços e WhatsApp de contato.
+            </p>
+        </div>
+
+        <div>
+            <label for="profile-city" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                Cidade onde atende
+            </label>
+            <input id="profile-city" type="text" wire:model="city" autocomplete="address-level2"
+                placeholder="Ex.: Almenara"
+                class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+            @error('city') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+        </div>
+
+        <div>
+            <label for="profile-whatsapp" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                WhatsApp para receber contatos
+            </label>
+            <input id="profile-whatsapp" type="tel" wire:model="whatsapp"
+                placeholder="(33) 99999-9999" autocomplete="tel"
+                data-negozia-mask="phone" maxlength="15"
+                class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+            @error('whatsapp') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+        </div>
+
+        <div>
+            <label for="profile-category" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                Área de atuação
+            </label>
+            <select id="profile-category" wire:model.live="categoryId"
+                class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                <option value="">Escolha uma categoria</option>
+                @foreach ($this->categories as $category)
+                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                @endforeach
+            </select>
+            @error('categoryId') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+        </div>
+
+        <fieldset class="space-y-2">
+            <legend class="text-sm font-medium text-zinc-800 dark:text-zinc-200">Quais serviços você oferece?</legend>
+            @if ($this->services->isEmpty())
+                <p class="rounded-lg bg-zinc-50 p-3 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+                    {{ $categoryId ? 'Não há serviços ativos nessa categoria.' : 'Escolha uma área de atuação acima para ver os serviços.' }}
+                </p>
+            @else
+                <div class="grid gap-2 sm:grid-cols-2">
+                    @foreach ($this->services as $service)
+                        <label wire:key="service-{{ $service->id }}"
+                            class="flex items-start gap-2 rounded-lg border border-zinc-200 p-3 text-sm text-zinc-800 dark:border-zinc-700 dark:text-zinc-200">
+                            <input type="checkbox" wire:model="serviceIds" value="{{ $service->id }}"
+                                class="mt-1 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500">
+                            <span>{{ $service->name }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            @endif
+            @error('serviceIds') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+            @error('serviceIds.*') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+        </fieldset>
+
+        <div>
+            <label for="profile-description" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                Apresentação <span class="font-normal text-zinc-500">(opcional)</span>
+            </label>
+            <textarea id="profile-description" rows="3" wire:model="description" maxlength="1000"
+                placeholder="Ex.: Faço instalação e manutenção, com atendimento em Almenara e região."
+                class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"></textarea>
+            @error('description') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+        </div>
+
+        <p class="rounded-lg bg-zinc-50 p-3 text-xs leading-5 text-zinc-600 dark:bg-zinc-950 dark:text-zinc-300">
+            Ao publicar, você torna visíveis no catálogo os dados de contato e serviços do seu perfil.
+            É possível desativar essa divulgação depois em <strong>Minha empresa</strong>.
+        </p>
+
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button type="submit" wire:loading.attr="disabled" wire:target="save"
+                class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60">
+                <span wire:loading.remove wire:target="save">
+                    {{ $published ? 'Salvar alterações' : 'Publicar meu perfil gratuitamente' }}
+                </span>
+                <span wire:loading wire:target="save">Salvando...</span>
+            </button>
+            <a href="{{ route('dashboard') }}" wire:navigate
+                class="inline-flex justify-center rounded-lg border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 dark:border-zinc-700 dark:text-zinc-200">
+                Voltar ao dashboard
+            </a>
+        </div>
+    </form>
+
+    <p class="text-center text-sm text-zinc-500 dark:text-zinc-400">
+        Quer preparar orçamentos profissionais? <a href="{{ route('quotes.create') }}" wire:navigate class="font-semibold text-emerald-700 underline dark:text-emerald-400">Criar uma proposta</a>
+    </p>
+</div>

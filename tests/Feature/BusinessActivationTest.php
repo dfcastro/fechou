@@ -173,6 +173,6 @@ class BusinessActivationTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Configurar perfil público')
-            ->assertSee(route('settings.business'));
+            ->assertSee(route('profile.publish'));
     }
 }

@@ -107,6 +107,11 @@
                     Dashboard
                 </flux:navlist.item>
 
+                <flux:navlist.item icon="building-office" href="{{ route('profile.publish') }}"
+                    :current="request()->routeIs('profile.publish')" wire:navigate>
+                    Divulgar serviços
+                </flux:navlist.item>
+
 
                 <flux:navlist.item icon="document-text" href="{{ route('quotes.index') }}"
                     :current="request()->routeIs(

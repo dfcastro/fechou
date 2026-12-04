@@ -15,6 +15,7 @@ new #[Title('Primeiros passos | Negozia')]
     public string $document = '';
     public string $whatsapp = '';
     public string $pixKey = '';
+    public string $nextStep = 'profile';
 
     public function mount(
         SubscriptionService $subscriptionService
@@ -112,6 +113,7 @@ new #[Title('Primeiros passos | Negozia')]
                 'string',
                 'max:255',
             ],
+            'nextStep' => ['required', 'in:profile,quote'],
         ], [
             'name.required' =>
                 'Informe o nome da sua empresa ou atividade.',
@@ -151,7 +153,7 @@ new #[Title('Primeiros passos | Negozia')]
         ]);
 
         $this->redirectRoute(
-            'dashboard',
+            $validated['nextStep'] === 'quote' ? 'quotes.create' : 'profile.publish',
             navigate: true
         );
     }
@@ -296,6 +298,39 @@ new #[Title('Primeiros passos | Negozia')]
                 wire:submit="save"
                 class="mt-7 space-y-5"
             >
+                <fieldset class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
+                    <legend class="px-1 text-sm font-semibold text-zinc-900 dark:text-white">
+                        O que você quer fazer primeiro?
+                    </legend>
+                    <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-emerald-200 bg-white p-4 dark:border-emerald-900 dark:bg-zinc-900">
+                            <input type="radio" wire:model="nextStep" value="profile"
+                                class="mt-1 border-zinc-300 text-emerald-600 focus:ring-emerald-500">
+                            <span>
+                                <span class="block text-sm font-semibold text-zinc-900 dark:text-white">
+                                    Divulgar meus serviços
+                                </span>
+                                <span class="mt-1 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                                    Publicar meu perfil gratuito para aparecer no catálogo.
+                                </span>
+                            </span>
+                        </label>
+                        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
+                            <input type="radio" wire:model="nextStep" value="quote"
+                                class="mt-1 border-zinc-300 text-emerald-600 focus:ring-emerald-500">
+                            <span>
+                                <span class="block text-sm font-semibold text-zinc-900 dark:text-white">
+                                    Criar propostas
+                                </span>
+                                <span class="mt-1 block text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                                    Montar meu primeiro orçamento profissional.
+                                </span>
+                            </span>
+                        </label>
+                    </div>
+                    @error('nextStep') <p class="mt-2 text-xs text-red-600">{{ $message }}</p> @enderror
+                </fieldset>
+
 
                 <div>
 
