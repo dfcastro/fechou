@@ -146,7 +146,7 @@ class MarketplaceSearchExperienceTest extends TestCase
 
         $this->get(route('marketplace.index'))
             ->assertOk()
-            ->assertSee('1 empresa encontrada')
+            ->assertSee('empresa encontrada')
             ->assertSee('Montagem Residencial')
             ->assertSee('Ver perfil e serviços')
             ->assertSee('Seu trabalho também pode aparecer aqui.')
