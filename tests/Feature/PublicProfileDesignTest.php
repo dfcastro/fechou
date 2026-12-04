@@ -48,6 +48,7 @@ class PublicProfileDesignTest extends TestCase
             'state' => 'MG',
             'public_profile_enabled' => true,
             'public_slug' => 'casa-servicos',
+            'whatsapp' => null,
             'public_services' => 'Montagem de móveis',
             'public_description' => null,
         ]);
