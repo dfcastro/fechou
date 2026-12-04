@@ -82,7 +82,7 @@ class OnboardingTest extends TestCase
             ->actingAs($user)
             ->get(route('onboarding'))
             ->assertRedirect(
-                route('profile.publish')
+                route('dashboard')
             );
     }
 
@@ -177,7 +177,7 @@ class OnboardingTest extends TestCase
             ->call('save')
             ->assertHasNoErrors()
             ->assertRedirect(
-                route('dashboard')
+                route('profile.publish')
             );
 
         $business = $user
