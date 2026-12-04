@@ -7,14 +7,17 @@ use App\Services\BrazilianCityService;
 use App\Support\BrazilianInput;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 new #[Title('Divulgar meus serviços | Negozia')] class extends Component
 {
+    use WithFileUploads;
     public string $state = '';
 
     public string $city = '';
@@ -26,6 +29,10 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
     public array $serviceIds = [];
 
     public string $description = '';
+
+    public $profilePhoto = null;
+
+    public array $portfolioUploads = [];
 
     public bool $published = false;
 
@@ -92,6 +99,80 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
     }
 
     #[Computed]
+    public function portfolioPhotos()
+    {
+        $business = Auth::user()?->business;
+
+        return $business ? $business->portfolioPhotos()->get() : collect();
+    }
+
+    #[Computed]
+    public function descriptionExample(): string
+    {
+        $category = $this->categories->firstWhere('id', (int) $this->categoryId);
+        $name = Str::lower((string) $category?->name);
+
+        if (str_contains($name, 'móve') || str_contains($name, 'marcen')) {
+            return 'Ex.: Trabalho com montagem e instalação de móveis, com atendimento em domicílio e cuidado nos acabamentos.';
+        }
+
+        if (str_contains($name, 'elétr') || str_contains($name, 'eletr')) {
+            return 'Ex.: Faço instalações e reparos elétricos residenciais, com atendimento na cidade e região.';
+        }
+
+        if (str_contains($name, 'limpeza') || str_contains($name, 'faxina')) {
+            return 'Ex.: Ofereço limpeza residencial e comercial, com atendimento mediante agendamento.';
+        }
+
+        if (str_contains($name, 'reforma') || str_contains($name, 'constru')) {
+            return 'Ex.: Realizo pequenos reparos e reformas, com atenção aos detalhes e ao acabamento.';
+        }
+
+        return 'Ex.: Atendo clientes da região com serviços de qualidade. Conte brevemente o que você faz e onde atende.';
+    }
+
+    public function updatedProfilePhoto(): void
+    {
+        $this->validateOnly('profilePhoto', [
+            'profilePhoto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ]);
+    }
+
+    public function updatedPortfolioUploads(): void
+    {
+        $this->validateOnly('portfolioUploads', [
+            'portfolioUploads' => ['array', 'max:5'],
+            'portfolioUploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ]);
+    }
+
+    public function removeProfilePhoto(): void
+    {
+        $business = Auth::user()?->business;
+        abort_unless($business && $business->onboarding_completed_at, 403);
+
+        $path = $business->profile_photo_path;
+        if ($path) {
+            $business->update(['profile_photo_path' => null]);
+            Storage::disk('public')->delete($path);
+        }
+
+        $this->profilePhoto = null;
+    }
+
+    public function removePortfolioPhoto(int $photoId): void
+    {
+        $business = Auth::user()?->business;
+        abort_unless($business && $business->onboarding_completed_at, 403);
+
+        $photo = $business->portfolioPhotos()->whereKey($photoId)->firstOrFail();
+        $path = $photo->path;
+        $photo->delete();
+        Storage::disk('public')->delete($path);
+        unset($this->portfolioPhotos);
+    }
+
+    #[Computed]
     public function categories()
     {
         return ServiceCategory::query()
@@ -146,6 +227,9 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
                     ->where('active', true),
             ],
             'description' => ['nullable', 'string', 'max:1000'],
+            'profilePhoto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+            'portfolioUploads' => ['array', 'max:5'],
+            'portfolioUploads.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ], [
             'state.required' => 'Escolha o estado onde você atende.',
             'state.in' => 'Selecione uma UF válida.',
@@ -179,19 +263,59 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
             $slug = (Str::slug($business->name) ?: 'empresa').'-'.$business->id;
         }
 
-        DB::transaction(function () use ($business, $validated, $services, $slug): void {
-            $business->update([
-                'state' => $validated['state'],
-                'city' => $validated['city'],
-                'whatsapp' => BrazilianInput::phone($validated['whatsapp']),
-                'public_description' => trim($validated['description'] ?? '') ?: null,
-                'public_services' => $services->pluck('name')->implode(', '),
-                'public_slug' => $slug,
-                'public_profile_enabled' => true,
-            ]);
+        // A galeria é opcional e limitada a cinco trabalhos por profissional.
+        $uploads = $validated['portfolioUploads'] ?? [];
+        if ($business->portfolioPhotos()->count() + count($uploads) > 5) {
+            $this->addError('portfolioUploads', 'Você pode divulgar até cinco fotos de trabalhos.');
 
-            $business->services()->sync($services->pluck('id')->all());
-        });
+            return;
+        }
+
+        $oldProfilePath = $business->profile_photo_path;
+        $newProfilePath = null;
+        $newPortfolioPaths = [];
+
+        try {
+            if ($this->profilePhoto) {
+                $newProfilePath = $this->profilePhoto->store('business-profile-photos/'.$business->id, 'public');
+            }
+
+            foreach ($uploads as $upload) {
+                $newPortfolioPaths[] = $upload->store('business-portfolios/'.$business->id, 'public');
+            }
+
+            DB::transaction(function () use ($business, $validated, $services, $slug, $newProfilePath, $newPortfolioPaths): void {
+                $business->update([
+                    'state' => $validated['state'],
+                    'city' => $validated['city'],
+                    'whatsapp' => BrazilianInput::phone($validated['whatsapp']),
+                    'public_description' => trim($validated['description'] ?? '') ?: null,
+                    'public_services' => $services->pluck('name')->implode(', '),
+                    'public_slug' => $slug,
+                    'public_profile_enabled' => true,
+                    'profile_photo_path' => $newProfilePath ?? $business->profile_photo_path,
+                ]);
+
+                $business->services()->sync($services->pluck('id')->all());
+
+                foreach ($newPortfolioPaths as $index => $photoPath) {
+                    $business->portfolioPhotos()->create([
+                        'path' => $photoPath,
+                        'sort_order' => $index + $business->portfolioPhotos()->count(),
+                    ]);
+                }
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('public')->delete(array_filter([$newProfilePath, ...$newPortfolioPaths]));
+            throw $exception;
+        }
+
+        if ($newProfilePath && $oldProfilePath) {
+            Storage::disk('public')->delete($oldProfilePath);
+        }
+
+        $this->reset('profilePhoto', 'portfolioUploads');
+        unset($this->portfolioPhotos);
 
         $this->published = true;
         $this->publicUrl = route('marketplace.show', $slug);
