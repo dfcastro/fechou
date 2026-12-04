@@ -64,6 +64,10 @@ class MarketplaceCitiesTest extends TestCase
         $this->get(route('marketplace.index', ['cidade' => 'Almenara']))
             ->assertOk()
             ->assertSee('Empresa do Interior');
+
+        $this->get(route('marketplace.index', ['cidade' => 'Almen']))
+            ->assertOk()
+            ->assertSee('Empresa do Interior');
     }
 
     public function test_city_list_is_cached_and_invalid_uf_is_ignored(): void
