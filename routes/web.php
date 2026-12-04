@@ -267,6 +267,11 @@ Route::middleware([
         */
 
         Route::livewire(
+            'divulgar-servicos',
+            'pages::profile.publish'
+        )->name('profile.publish');
+
+        Route::livewire(
             'configuracoes/empresa',
             'pages::settings.business'
         )->name('settings.business');
