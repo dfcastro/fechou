@@ -1,358 +1,244 @@
 @extends('layouts.marketplace')
 
-@section(
-    'title',
-    $business->name .
-    ' em ' .
-    $business->city .
-    ' | NegoZia'
-)
+@section('title', $business->name . ' em ' . $business->city . ' | NegoZia')
 
 @section(
     'description',
     $business->public_description
-        ?: 'Conheça ' .
-            $business->name .
-            ' no NegoZia.'
+        ?: 'Conheça os serviços de ' . $business->name . ' em ' . $business->city . ' no NegoZia.'
 )
 
 @section('content')
 
-<section class="
-        border-b border-zinc-200
-        bg-white
+@php
+    // Use the curated service relationship, falling back to legacy profile data.
+    // This preserves existing profiles while preventing duplicated service labels.
+    $serviceNames = $business->services
+        ->where('active', true)
+        ->pluck('name')
+        ->merge(
+            $business->public_services
+                ? array_map('trim', explode(',', $business->public_services))
+                : []
+        )
+        ->filter(fn ($name) => filled($name))
+        ->unique(fn ($name) => mb_strtolower($name))
+        ->values();
 
-        dark:border-zinc-800
-        dark:bg-zinc-950
-    ">
-    <div class="
-            mx-auto max-w-5xl
-            px-5 py-12
-            sm:px-6 lg:px-8
-        ">
+    $serviceCount = $serviceNames->count();
+    $whatsappUrl = $business->publicWhatsAppUrl();
+    $whatsappMessage = 'Olá! Encontrei seu perfil no NegoZia e gostaria de saber mais sobre seus serviços.';
+    $contactUrl = $whatsappUrl
+        ? $whatsappUrl . '?text=' . rawurlencode($whatsappMessage)
+        : null;
 
-        <a
-            href="{{ route('marketplace.index') }}"
-            class="
-                text-sm font-semibold
-                text-zinc-500
-                hover:text-emerald-600
-            "
-        >
-            ← Voltar para a busca
-        </a>
+    $profileUrl = route('marketplace.show', $business->public_slug);
+    $shareUrl = 'https://wa.me/?text=' . rawurlencode(
+        'Conheça os serviços de ' . $business->name . ' no NegoZia: ' . $profileUrl
+    );
+@endphp
 
-        <div class="
-                mt-7 flex
-                flex-col gap-6
+{{-- PROFILE HERO --}}
+<section class="relative isolate overflow-hidden bg-zinc-950 text-white">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+        <div class="absolute -right-32 -top-40 size-[30rem] rounded-full bg-emerald-500/20 blur-3xl"></div>
+        <div class="absolute -bottom-56 left-1/4 size-[28rem] rounded-full bg-teal-500/15 blur-3xl"></div>
+        <div class="absolute inset-0 bg-gradient-to-br from-emerald-950/80 via-zinc-950/75 to-zinc-950"></div>
+        <div class="absolute -right-28 top-12 hidden size-96 rounded-full border border-white/10 lg:block"></div>
+        <div class="absolute -right-6 top-24 hidden size-72 rounded-full border border-white/10 lg:block"></div>
+    </div>
 
-                sm:flex-row
-                sm:items-start
-            ">
+    <div class="relative mx-auto max-w-6xl px-5 pb-12 pt-7 sm:px-6 sm:pb-16 lg:px-8">
+        <nav aria-label="Navegação do perfil" class="flex flex-wrap items-center gap-2 text-sm text-emerald-100/75">
+            <a href="{{ route('marketplace.index') }}" class="transition hover:text-white">
+                Encontrar profissionais
+            </a>
+            <span aria-hidden="true">/</span>
+            <span class="font-medium text-white">Perfil profissional</span>
+        </nav>
 
-            <div class="
-                    flex size-24
-                    shrink-0
-                    items-center
-                    justify-center
-                    overflow-hidden
-                    rounded-2xl
-                    border border-zinc-200
-                    bg-zinc-50
-
-                    dark:border-zinc-800
-                    dark:bg-zinc-900
-                ">
-
+        <div class="mt-10 flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-7">
+            <div class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-white/15 bg-white text-emerald-700 shadow-2xl shadow-emerald-950/30 sm:size-28">
                 @if ($business->logo_path)
                     <img
-                        src="{{ asset(
-                            'storage/' .
-                            $business->logo_path
-                        ) }}"
-                        alt="{{ $business->name }}"
-                        class="
-                            h-full w-full
-                            object-contain p-3
-                        "
+                        src="{{ asset('storage/' . $business->logo_path) }}"
+                        alt="Logo de {{ $business->name }}"
+                        class="h-full w-full object-contain p-3"
                     >
                 @else
-                    <span class="
-                            text-4xl font-bold
-                            text-emerald-600
-                        ">
-                        {{ mb_strtoupper(
-                            mb_substr(
-                                $business->name,
-                                0,
-                                1
-                            )
-                        ) }}
+                    <span class="text-5xl font-bold tracking-tight">
+                        {{ mb_strtoupper(mb_substr($business->name, 0, 1)) }}
                     </span>
                 @endif
-
             </div>
 
             <div class="min-w-0 flex-1">
-                <p class="
-                        text-sm font-semibold
-                        text-emerald-600
-                    ">
-                    Empresa no NegoZia
+                <p class="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1 text-xs font-semibold tracking-wide text-emerald-200">
+                    <span class="size-1.5 rounded-full bg-emerald-400" aria-hidden="true"></span>
+                    Profissional no NegoZia
                 </p>
 
-                <h1 class="
-                        mt-1
-                        text-3xl font-bold
-                        tracking-tight
-
-                        sm:text-4xl
-                    ">
+                <h1 class="mt-4 break-words text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
                     {{ $business->name }}
                 </h1>
 
-                <p class="
-                        mt-2
-                        flex items-center gap-1.5
-                        text-zinc-500
-                    ">
-                    <svg
-                        class="size-4 shrink-0"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        aria-hidden="true"
-                    >
-                        <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M12 21s6-4.35 6-11a6 6 0 1 0-12 0c0 6.65 6 11 6 11Z"
-                        />
+                <p class="mt-4 inline-flex flex-wrap items-center gap-2 text-sm text-zinc-200 sm:text-base">
+                    <svg aria-hidden="true" class="size-5 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-4.35 6-11a6 6 0 0 0-12 0c0 6.65 6 11 6 11Z" />
                         <circle cx="12" cy="10" r="2" />
                     </svg>
-
-                    <span>
-                        {{ $business->city }}
-
-                        @if ($business->state)
-                            /{{ $business->state }}
-                        @endif
-
-                        @if ($business->province)
-                            · {{ $business->province }}
-                        @endif
-                    </span>
+                    {{ $business->city }}@if ($business->state) / {{ $business->state }}@endif
+                    @if ($business->province)
+                        <span class="text-zinc-500" aria-hidden="true">·</span>
+                        {{ $business->province }}
+                    @endif
                 </p>
+
+                @if ($serviceCount > 0)
+                    <p class="mt-3 text-sm font-medium text-emerald-200">
+                        {{ $serviceCount }} {{ $serviceCount === 1 ? 'serviço divulgado' : 'serviços divulgados' }}
+                    </p>
+                @endif
+
+                @if ($business->public_description)
+                    <p class="mt-5 max-w-2xl text-sm leading-7 text-zinc-200 sm:text-base">
+                        {{ \Illuminate\Support\Str::limit($business->public_description, 175) }}
+                    </p>
+                @else
+                    <p class="mt-5 max-w-xl text-sm leading-7 text-zinc-300 sm:text-base">
+                        Conheça os serviços oferecidos e fale diretamente com o profissional.
+                    </p>
+                @endif
+
+                @if ($contactUrl)
+                    <a href="{{ $contactUrl }}" target="_blank" rel="noopener noreferrer"
+                        class="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:w-auto">
+                        <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.53 0 .2 5.33.2 11.88c0 2.09.55 4.14 1.6 5.94L.1 24l6.34-1.66a11.81 11.81 0 0 0 5.64 1.44h.01c6.54 0 11.87-5.33 11.87-11.88 0-3.17-1.24-6.15-3.44-8.42Zm-8.44 18.3a9.78 9.78 0 0 1-4.99-1.36l-.36-.21-3.75.98 1-3.65-.24-.38a9.83 9.83 0 1 1 8.34 4.62Zm5.39-7.36c-.29-.15-1.73-.85-2-.95-.27-.1-.47-.14-.67.15-.2.29-.76.95-.93 1.15-.17.19-.34.22-.63.07-.29-.14-1.23-.45-2.34-1.44-.87-.77-1.45-1.72-1.62-2.01-.17-.29-.02-.45.13-.6.13-.13.29-.34.44-.51.14-.17.19-.29.29-.48.1-.2.05-.37-.03-.51-.07-.14-.66-1.59-.91-2.17-.24-.57-.48-.49-.66-.5h-.56c-.19 0-.5.07-.76.36s-1 1-1 2.44 1.03 2.83 1.17 3.02c.15.19 2.03 3.1 4.91 4.35.68.29 1.2.47 1.61.6.68.22 1.3.19 1.79.12.54-.08 1.73-.71 1.98-1.4.24-.68.24-1.27.17-1.4-.07-.12-.27-.19-.56-.34Z" />
+                        </svg>
+                        Conversar pelo WhatsApp
+                        <span aria-hidden="true">↗</span>
+                    </a>
+                @endif
             </div>
-
         </div>
-
     </div>
 </section>
 
-
-<section>
-    <div class="
-            mx-auto grid
-            max-w-5xl gap-6
-            px-5 py-10
-
-            sm:px-6
-
-            lg:grid-cols-[1fr_320px]
-            lg:px-8
-        ">
-
-        <div class="space-y-6">
-
-            @if ($business->public_description)
-                <article class="
-                        rounded-2xl
-                        border border-zinc-200
-                        bg-white
-                        p-6
-
-                        dark:border-zinc-800
-                        dark:bg-zinc-900
-                    ">
-                    <h2 class="
-                            text-lg font-semibold
-                        ">
-                        Sobre
+{{-- SERVICES AND CONTACT --}}
+<section class="min-h-[25rem] bg-zinc-50 py-10 dark:bg-zinc-950 sm:py-14">
+    <div class="mx-auto grid max-w-6xl items-start gap-7 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8">
+        <div class="min-w-0 space-y-7">
+            <article class="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                <div class="border-b border-zinc-100 px-6 py-5 dark:border-zinc-800 sm:px-7">
+                    <p class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">O que faz</p>
+                    <h2 class="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+                        Serviços oferecidos
                     </h2>
-
-                    <p class="
-                            mt-3 whitespace-pre-line
-                            leading-7
-                            text-zinc-600
-
-                            dark:text-zinc-300
-                        ">{{ $business->public_description }}</p>
-                </article>
-            @endif
-
-
-            @if ($business->public_services)
-                <article class="
-                        rounded-2xl
-                        border border-zinc-200
-                        bg-white
-                        p-6
-
-                        dark:border-zinc-800
-                        dark:bg-zinc-900
-                    ">
-                    <h2 class="
-                            text-lg font-semibold
-                        ">
-                        Serviços
-                    </h2>
-
-                    <div class="
-                            mt-4 flex
-                            flex-wrap gap-2
-                        ">
-                        @foreach (
-                            array_filter(
-                                array_map(
-                                    'trim',
-                                    explode(
-                                        ',',
-                                        $business->public_services
-                                    )
-                                )
-                            )
-                            as $serviceItem
-                        )
-                            <span class="
-                                    rounded-full
-                                    bg-emerald-50
-                                    px-3 py-1.5
-                                    text-sm font-medium
-                                    text-emerald-700
-
-                                    dark:bg-emerald-950/40
-                                    dark:text-emerald-300
-                                ">
-                                {{ $serviceItem }}
-                            </span>
-                        @endforeach
-                    </div>
-                </article>
-            @endif
-
-        </div>
-
-
-        <aside>
-            <div class="
-                    sticky top-24
-                    rounded-2xl
-                    border border-zinc-200
-                    bg-white
-                    p-5
-                    shadow-sm
-
-                    dark:border-zinc-800
-                    dark:bg-zinc-900
-                ">
-
-                <h2 class="font-semibold">
-                    Fale com a empresa
-                </h2>
-
-                <p class="
-                        mt-1
-                        text-sm leading-6
-                        text-zinc-500
-                    ">
-                    Entre em contato diretamente com
-                    {{ $business->name }}.
-                </p>
-
-                @if ($business->publicWhatsAppUrl())
-                    <a
-                        href="{{ $business->publicWhatsAppUrl() }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="
-                            mt-5 inline-flex
-                            w-full
-                            items-center
-                            justify-center
-                            rounded-xl
-                            bg-emerald-600
-                            px-4 py-3
-                            text-sm font-bold
-                            text-white
-
-                            hover:bg-emerald-700
-                        "
-                    >
-                        Chamar no WhatsApp
-                    </a>
-                @endif
-
-                @if ($business->phone)
-                    <a
-                        href="tel:{{ preg_replace(
-                            '/\D+/',
-                            '',
-                            $business->phone
-                        ) }}"
-                        class="
-                            mt-2 inline-flex
-                            w-full
-                            items-center
-                            justify-center
-                            rounded-xl
-                            border border-zinc-200
-                            px-4 py-3
-                            text-sm font-semibold
-
-                            hover:bg-zinc-50
-
-                            dark:border-zinc-700
-                            dark:hover:bg-zinc-800
-                        "
-                    >
-                        {{ $business->publicPhoneDisplay() }}
-                    </a>
-                @endif
-
-                @if ($business->email)
-                    <a
-                        href="mailto:{{ $business->email }}"
-                        class="
-                            mt-2 block
-                            break-all
-                            text-center
-                            text-sm
-                            text-zinc-500
-                            hover:text-emerald-600
-                        "
-                    >
-                        {{ $business->email }}
-                    </a>
-                @endif
-
-                <div class="
-                        mt-5
-                        border-t border-zinc-200
-                        pt-4
-                        text-xs leading-5
-                        text-zinc-400
-
-                        dark:border-zinc-800
-                    ">
-                    Perfil publicado pela própria empresa
-                    no NegoZia.
+                    <p class="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+                        Conheça os serviços divulgados por {{ $business->name }}.
+                    </p>
                 </div>
 
+                <div class="grid gap-3 p-5 sm:grid-cols-2 sm:p-7">
+                    @foreach ($serviceNames as $serviceItem)
+                        <div class="flex min-h-20 items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 px-4 py-4 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                            <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm dark:bg-emerald-950 dark:text-emerald-400">
+                                <svg aria-hidden="true" class="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6" />
+                                </svg>
+                            </span>
+                            <span class="text-sm font-semibold leading-6 text-zinc-900 dark:text-zinc-100">
+                                {{ $serviceItem }}
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            </article>
+
+            @if ($business->public_description)
+                <article class="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
+                    <p class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Apresentação</p>
+                    <h2 class="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+                        Sobre o profissional
+                    </h2>
+                    <p class="mt-4 whitespace-pre-line break-words text-sm leading-7 text-zinc-600 dark:text-zinc-300 sm:text-base">{{ $business->public_description }}</p>
+                </article>
+            @endif
+
+            <div class="flex flex-col gap-4 rounded-3xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+                <div class="min-w-0">
+                    <h2 class="text-base font-bold text-zinc-950 dark:text-white">
+                        Conhece alguém procurando esse serviço?
+                    </h2>
+                    <p class="mt-1 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+                        Compartilhe este perfil para ajudar outras pessoas a encontrar o profissional.
+                    </p>
+                </div>
+                <a href="{{ $shareUrl }}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-200 px-5 py-3 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/30">
+                    Compartilhar perfil
+                    <span aria-hidden="true">↗</span>
+                </a>
+            </div>
+        </div>
+
+        <aside aria-label="Informações de contato">
+            <div class="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-900 lg:sticky lg:top-24">
+                <div class="border-b border-zinc-100 bg-gradient-to-br from-emerald-50 to-white px-6 py-6 dark:border-zinc-800 dark:from-emerald-950/30 dark:to-zinc-900">
+                    <div class="flex size-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+                        <svg aria-hidden="true" class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 11.5a8 8 0 0 1-8 8 8.8 8.8 0 0 1-4-.9L3 20.5 4.5 16A8 8 0 1 1 20 11.5Z"/>
+                        </svg>
+                    </div>
+                    <h2 class="mt-4 text-lg font-bold text-zinc-950 dark:text-white">Entre em contato</h2>
+                    <p class="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                        Fale diretamente com {{ $business->name }} para combinar os detalhes do serviço.
+                    </p>
+                </div>
+
+                <div class="space-y-4 px-6 py-6">
+                    @if ($contactUrl)
+                        <a href="{{ $contactUrl }}" target="_blank" rel="noopener noreferrer"
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-center text-sm font-bold text-white transition hover:bg-emerald-700">
+                            Chamar no WhatsApp
+                            <span aria-hidden="true">↗</span>
+                        </a>
+                    @endif
+
+                    @if ($business->phone)
+                        <div class="border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Telefone</p>
+                            <a href="tel:{{ preg_replace('/\D+/', '', $business->phone) }}"
+                                class="mt-1 block text-sm font-semibold text-zinc-800 hover:text-emerald-700 dark:text-zinc-200 dark:hover:text-emerald-400">
+                                {{ $business->publicPhoneDisplay() }}
+                            </a>
+                        </div>
+                    @endif
+
+                    @if ($business->email)
+                        <div class="border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400">E-mail</p>
+                            <a href="mailto:{{ $business->email }}"
+                                class="mt-1 block break-all text-sm font-medium text-zinc-700 hover:text-emerald-700 dark:text-zinc-200 dark:hover:text-emerald-400">
+                                {{ $business->email }}
+                            </a>
+                        </div>
+                    @endif
+
+                    <div class="flex items-start gap-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                        <svg aria-hidden="true" class="mt-0.5 size-4 shrink-0 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path stroke-linecap="round" d="M12 11v5m0-8h.01"/>
+                        </svg>
+                        <span>
+                            Este perfil é publicado pelo próprio profissional.
+                            Combine diretamente condições, valores e disponibilidade antes de contratar.
+                        </span>
+                    </div>
+                </div>
             </div>
         </aside>
-
     </div>
 </section>
 
