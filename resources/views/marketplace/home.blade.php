@@ -850,6 +850,16 @@
                         dark:bg-zinc-900
                     ">
 
+                    @if ($business->portfolioPhotos->isNotEmpty())
+                        <a href="{{ route('marketplace.show', $business->public_slug) }}"
+                            class="-mx-5 -mt-5 mb-5 block overflow-hidden rounded-t-2xl bg-zinc-100 dark:bg-zinc-800"
+                            aria-label="Ver trabalhos de {{ $business->name }}">
+                            <img src="{{ asset('storage/'.$business->portfolioPhotos->first()->path) }}"
+                                alt="Exemplo de trabalho de {{ $business->name }}" loading="lazy"
+                                class="aspect-[16/8] w-full object-cover transition duration-300 hover:scale-[1.02]">
+                        </a>
+                    @endif
+
                     <div class="
                             flex items-start
                             gap-4
@@ -865,7 +875,11 @@
 
                                 dark:bg-emerald-950/50
                             ">
-                            @if ($business->logo_path)
+                            @if ($business->profile_photo_path)
+                                <img src="{{ asset('storage/'.$business->profile_photo_path) }}"
+                                    alt="Foto de {{ $business->name }}" loading="lazy"
+                                    class="h-full w-full object-cover">
+                            @elseif ($business->logo_path)
                                 <img
                                     src="{{ asset(
                                         'storage/' .
