@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Business;
+use App\Models\ServiceCategory;
 use App\Services\BrazilianCityService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -27,7 +28,10 @@ class PublicMarketplaceController extends Controller
             'marketplace.home',
             compact(
                 'featuredBusinesses',
-                'publicCities'
+                'publicCities',
+                'category',
+                'categories',
+                'activeCategoryName'
             )
         );
     }
@@ -50,6 +54,23 @@ class PublicMarketplaceController extends Controller
             )
         );
         $publicCities = $cityService->listedCities();
+
+        $category = trim((string) $request->query('categoria', ''));
+
+        // Exibimos somente categorias com ao menos um profissional
+        // publicado. Assim, o usuário não navega por categorias vazias.
+        $categories = ServiceCategory::query()
+            ->where('active', true)
+            ->whereHas('services', function ($query): void {
+                $query
+                    ->where('active', true)
+                    ->whereHas('businesses', fn ($query) => $query->publiclyListed());
+            })
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $activeCategoryName = $categories->firstWhere('slug', $category)?->name;
 
         $uf = null;
         $cityName = $city;
@@ -135,6 +156,20 @@ class PublicMarketplaceController extends Controller
                         }
                     );
                 }
+            )
+            ->when(
+                $category !== '',
+                fn ($query) => $query->whereHas(
+                    'services',
+                    fn ($services) => $services
+                        ->where('active', true)
+                        ->whereHas(
+                            'category',
+                            fn ($categories) => $categories
+                                ->where('active', true)
+                                ->where('slug', $category)
+                        )
+                )
             )
             ->when(
                 $cityName !== '',
