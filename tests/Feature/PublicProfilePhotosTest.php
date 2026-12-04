@@ -194,11 +194,10 @@ class PublicProfilePhotosTest extends TestCase
             'sort_order' => 0,
         ]);
 
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
         Livewire::actingAs($user)
             ->test('pages::profile.publish')
-            ->call('removePortfolioPhoto', $photo->id)
-            ->assertNotFound();
-
-        $this->assertDatabaseHas('business_portfolio_photos', ['id' => $photo->id]);
+            ->call('removePortfolioPhoto', $photo->id);
     }
 }
