@@ -82,7 +82,7 @@ class OnboardingTest extends TestCase
             ->actingAs($user)
             ->get(route('onboarding'))
             ->assertRedirect(
-                route('dashboard')
+                route('profile.publish')
             );
     }
 
@@ -134,6 +134,23 @@ class OnboardingTest extends TestCase
         );
     }
 
+
+    public function test_user_can_choose_to_create_a_quote_after_onboarding(): void
+    {
+        $user = $this->userWithBusiness();
+
+        Livewire::actingAs($user)
+            ->test('pages::onboarding')
+            ->set('name', 'Profissional Teste')
+            ->set('document', '24971563792')
+            ->set('whatsapp', '33999999999')
+            ->set('nextStep', 'quote')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('quotes.create'));
+
+        $this->assertNotNull($user->fresh()->business->onboarding_completed_at);
+    }
 
     public function test_user_can_complete_onboarding(): void
     {
