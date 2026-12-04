@@ -172,11 +172,9 @@
                     Em qual cidade?
                 </label>
 
-                <input
+                <select
                     id="home-city"
-                    type="search"
                     name="cidade"
-                    placeholder="Ex.: Almenara"
                     class="
                         w-full rounded-xl
                         border border-zinc-200
@@ -192,6 +190,11 @@
                         dark:bg-zinc-950
                     "
                 >
+                    <option value="">Todas as cidades</option>
+                    @foreach ($publicCities as $place)
+                        <option value="{{ $place['value'] }}">{{ $place['label'] }}</option>
+                    @endforeach
+                </select>
             </div>
 
             <button

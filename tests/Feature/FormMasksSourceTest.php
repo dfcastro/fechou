@@ -190,7 +190,7 @@ class FormMasksSourceTest extends TestCase
                 'data-negozia-mask="document"',
                 'data-negozia-mask="phone"',
                 'data-negozia-mask="cep"',
-                'data-negozia-mask="uf"',
+                'wire:model.live="state"',
             ],
         ];
 

@@ -7,12 +7,29 @@ use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class PublicProfilePublishingTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Cache::forget('ibge_municipios_uf_MG_v1');
+        Cache::forget('ibge_municipios_uf_BA_v1');
+
+        Http::fake([
+            'servicodados.ibge.gov.br/*' => Http::response([
+                ['nome' => 'Almenara'],
+                ['nome' => 'Belo Horizonte'],
+            ]),
+        ]);
+    }
 
     private function category(string $slug): ServiceCategory
     {
@@ -42,6 +59,7 @@ class PublicProfilePublishingTest extends TestCase
         $user->business()->create([
             'name' => 'Profissional de Teste',
             'whatsapp' => '33999999999',
+            'state' => 'MG',
             'onboarding_completed_at' => $completed ? now() : null,
         ]);
 
@@ -84,6 +102,7 @@ class PublicProfilePublishingTest extends TestCase
 
         $this->assertTrue((bool) $business->public_profile_enabled);
         $this->assertSame('Almenara', $business->city);
+        $this->assertSame('MG', $business->state);
         $this->assertSame('Pintura', $business->public_services);
         $this->assertSame('Atendimento em Almenara e região.', $business->public_description);
         $this->assertSame('profissional-de-teste-'.$business->id, $business->public_slug);
@@ -128,6 +147,34 @@ class PublicProfilePublishingTest extends TestCase
 
         $this->assertFalse((bool) $user->fresh()->business->public_profile_enabled);
         $this->assertSame(0, $user->fresh()->business->services()->count());
+    }
+
+    public function test_unknown_municipality_is_rejected_and_not_published(): void
+    {
+        $category = $this->category('reformas');
+        $service = $this->service($category, 'pintura');
+        $user = $this->professional();
+
+        Livewire::actingAs($user)
+            ->test('pages::profile.publish')
+            ->set('city', 'Cidade inexistente')
+            ->set('categoryId', (string) $category->id)
+            ->set('serviceIds', [(string) $service->id])
+            ->call('save')
+            ->assertHasErrors(['city']);
+
+        $this->assertFalse((bool) $user->fresh()->business->public_profile_enabled);
+    }
+
+    public function test_selecting_a_new_state_clears_the_previous_city(): void
+    {
+        $user = $this->professional();
+
+        Livewire::actingAs($user)
+            ->test('pages::profile.publish')
+            ->set('city', 'Almenara')
+            ->set('state', 'BA')
+            ->assertSet('city', '');
     }
 
     public function test_existing_public_slug_is_preserved_when_profile_is_updated(): void

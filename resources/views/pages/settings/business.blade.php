@@ -6,6 +6,7 @@ use App\Rules\UniqueBusinessDocument;
 use App\Enums\PlanFeature;
 use App\Models\Service;
 use App\Models\ServiceCategory;
+use App\Services\BrazilianCityService;
 use App\Services\SubscriptionService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -48,6 +49,24 @@ new #[Title('Empresa | Negozia')]
     public function business()
     {
         return Auth::user()?->business;
+    }
+
+    #[Computed]
+    public function brazilianStates(): array
+    {
+        return app(BrazilianCityService::class)->states();
+    }
+
+    #[Computed]
+    public function availableCities(): array
+    {
+        return app(BrazilianCityService::class)->cities($this->state);
+    }
+
+    public function updatedState(): void
+    {
+        $this->city = '';
+        unset($this->availableCities);
     }
 
     #[Computed]
@@ -1878,58 +1897,40 @@ new #[Title('Empresa | Negozia')]
                 </div>
 
 
-                <div class="md:col-span-3">
-
-                    <label class="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                        Cidade
-                    </label>
-
-                    <input
-                        type="text"
-                        wire:model="city"
-                        autocomplete="address-level2"
-                        class="
-                            w-full rounded-lg
-                            border border-zinc-300
-                            bg-white
-                            px-3 py-2.5
-                            text-sm text-zinc-900
-
-                            dark:border-zinc-700
-                            dark:bg-zinc-950
-                            dark:text-white
-                        "
-                    >
-
-                </div>
-
-
                 <div class="md:col-span-1">
-
-                    <label class="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    <label for="business-state" class="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
                         UF
                     </label>
+                    <select id="business-state" wire:model.live="state" autocomplete="address-level1"
+                        class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                        <option value="">Selecione</option>
+                        @foreach ($this->brazilianStates as $uf => $stateName)
+                            <option value="{{ $uf }}">{{ $uf }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
-                    <input
-                        type="text"
-                        wire:model="state"
-                        maxlength="2"
-                        autocomplete="address-level1"
-                        data-negozia-mask="uf"
-                        autocapitalize="characters"
-                        class="
-                            w-full rounded-lg
-                            border border-zinc-300
-                            bg-white
-                            px-3 py-2.5
-                            text-sm uppercase text-zinc-900
-
-                            dark:border-zinc-700
-                            dark:bg-zinc-950
-                            dark:text-white
-                        "
-                    >
-
+                <div class="md:col-span-3">
+                    <label for="business-city" class="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                        Cidade
+                    </label>
+                    <select id="business-city" wire:model="city" autocomplete="address-level2"
+                        wire:key="business-city-{{ $state }}"
+                        @disabled($state === '' || $this->availableCities === [])
+                        class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                        <option value="">Selecione a cidade</option>
+                        @if ($city !== '' && !in_array($city, $this->availableCities, true))
+                            <option value="{{ $city }}">{{ $city }} (cadastro anterior)</option>
+                        @endif
+                        @foreach ($this->availableCities as $cityName)
+                            <option value="{{ $cityName }}">{{ $cityName }}</option>
+                        @endforeach
+                    </select>
+                    @if ($state !== '' && $this->availableCities === [])
+                        <p class="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                            Municípios indisponíveis. Tente selecionar a UF novamente.
+                        </p>
+                    @endif
                 </div>
 
 
