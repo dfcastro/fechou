@@ -86,6 +86,15 @@ class extends Component
                 fn (Builder $query) => $query->whereNull('onboarding_completed_at')
             )
             ->when(
+                $this->activationFilter === 'not_activated',
+                fn (Builder $query) => $query
+                    ->doesntHave('quotes')
+                    ->whereNotIn(
+                        'id',
+                        Business::query()->publiclyListed()->select('id')
+                    )
+            )
+            ->when(
                 $this->activationFilter === 'without_quote',
                 fn (Builder $query) => $query->doesntHave('quotes')
             )
@@ -397,6 +406,7 @@ class extends Component
                     class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
                     <option value="all">Todas as empresas</option>
                     <option value="onboarding_pending">Configuração pendente</option>
+                    <option value="not_activated">Sem perfil público nem propostas</option>
                     <option value="without_quote">Sem propostas</option>
                     <option value="with_quote">Com propostas</option>
                     <option value="public_profile">Perfil público publicado</option>
