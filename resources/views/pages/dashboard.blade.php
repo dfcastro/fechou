@@ -2227,7 +2227,7 @@ new #[Title('Dashboard | Negozia')]
                                     Complete e publique seu perfil para aparecer no catálogo de profissionais do Negozia.
                                     Isso é independente de criar uma proposta.
                                 </p>
-                                <a href="{{ route('settings.business') }}" wire:navigate
+                                <a href="{{ route('profile.publish') }}" wire:navigate
                                     class="mt-3 inline-flex items-center rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-500 dark:text-emerald-400 dark:hover:bg-emerald-950/40">
                                     Configurar perfil público
                                 </a>
