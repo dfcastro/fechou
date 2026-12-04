@@ -213,7 +213,7 @@ new #[Title('Primeiros passos | Negozia')]
 
                         dark:text-white
                     ">
-                        Vamos preparar suas propostas
+                        Prepare seu perfil profissional
                     </h1>
 
                     <p class="
@@ -224,9 +224,9 @@ new #[Title('Primeiros passos | Negozia')]
 
                         dark:text-zinc-400
                     ">
-                        Preencha os dados básicos que identificam você
-                        nos orçamentos. Depois disso, o Negozia já estará
-                        pronto para criar sua primeira proposta.
+                        Confirme os dados básicos do seu negócio. Depois, você poderá
+                        divulgar seu perfil no catálogo ou criar uma proposta
+                        profissional para seus clientes.
                     </p>
 
                 </div>
@@ -268,7 +268,7 @@ new #[Title('Primeiros passos | Negozia')]
 
                             dark:text-zinc-400
                         ">
-                            Leva menos de 1 minuto.
+                            Informe o nome, CPF/CNPJ e WhatsApp de contato.
                         </p>
 
                     </div>
@@ -603,7 +603,7 @@ new #[Title('Primeiros passos | Negozia')]
                         "
                     >
                         <span wire:loading.remove wire:target="save">
-                            Salvar e começar
+                            Salvar e continuar
                         </span>
 
                         <span wire:loading wire:target="save">

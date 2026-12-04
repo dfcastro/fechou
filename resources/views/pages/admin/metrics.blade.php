@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\PlatformOverviewService;
+use App\Services\BusinessActivationService;
 use App\Services\MarketingFunnelService;
 use App\Services\ProductMetricsService;
 use Livewire\Attributes\Computed;
@@ -53,6 +54,14 @@ new #[Title('Visão geral | Negozia')]
     }
 
     #[Computed]
+    public function businessActivation(): array
+    {
+        [$start, $end] = $this->currentPeriod();
+
+        return app(BusinessActivationService::class)->summary($start, $end);
+    }
+
+    #[Computed]
     public function platformOverview(): array
     {
         return app(
@@ -87,7 +96,8 @@ public function updatedPeriod(): void
         $this->dailySeries,
         $this->engagement,
         $this->marketingFunnel,
-        $this->marketingFunnelChannels
+        $this->marketingFunnelChannels,
+        $this->businessActivation
     );
 }
 
@@ -634,6 +644,59 @@ public function engagementDetail(
 
     {{-- ================================================= --}}
     {{-- ================================================= --}}
+    {{-- ATIVAÇÃO DE EMPRESAS CRIADAS NO PERÍODO --}}
+    @php
+        $activation = $this->businessActivation;
+        $activationCards = [
+            ['label' => 'Empresas cadastradas', 'key' => 'registered', 'detail' => 'Criadas no período'],
+            ['label' => 'Configuração concluída', 'key' => 'configured', 'detail' => 'Dados iniciais salvos'],
+            ['label' => 'Perfil público publicado', 'key' => 'public_profiles', 'detail' => 'Visíveis no catálogo'],
+            ['label' => 'Com cliente', 'key' => 'with_clients', 'detail' => 'Criaram ao menos um cliente'],
+            ['label' => 'Com proposta', 'key' => 'with_quotes', 'detail' => 'Criaram ao menos uma proposta'],
+            ['label' => 'Proposta enviada', 'key' => 'with_sent_quotes', 'detail' => 'Enviaram ao menos uma proposta'],
+        ];
+    @endphp
+
+    <section class="space-y-3" aria-labelledby="business-activation-title">
+        <div>
+            <h2 id="business-activation-title" class="font-semibold text-zinc-950 dark:text-white">
+                Ativação das novas empresas
+            </h2>
+            <p class="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                Acompanhamento das empresas criadas no período selecionado.
+                Cada etapa conta empresas distintas e mostra a situação atual,
+                mesmo quando a ação ocorreu após o cadastro.
+                Os grupos podem se sobrepor. Não representa conversões atribuídas a anúncios.
+            </p>
+        </div>
+
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+            <p class="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                {{ number_format($activation['activated'], 0, ',', '.') }}
+                de {{ number_format($activation['registered'], 0, ',', '.') }}
+                empresas ativadas
+                ({{ number_format($activation['activation_rate'], 1, ',', '.') }}%)
+            </p>
+            <p class="mt-1 text-xs leading-5 text-emerald-900/80 dark:text-emerald-200/80">
+                Ativação = perfil visível no catálogo ou primeira proposta criada.
+                {{ number_format($activation['not_activated'], 0, ',', '.') }}
+                ainda não atingiram nenhuma dessas etapas.
+            </p>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            @foreach ($activationCards as $card)
+                <div class="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                    <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">{{ $card['label'] }}</p>
+                    <p class="mt-2 text-3xl font-semibold tabular-nums text-zinc-950 dark:text-white">
+                        {{ number_format($activation[$card['key']], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{{ $card['detail'] }}</p>
+                </div>
+            @endforeach
+        </div>
+    </section>
+
     {{-- VISÃO GERAL DA PLATAFORMA --}}
     {{-- ================================================= --}}
 
