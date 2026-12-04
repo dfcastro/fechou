@@ -28,10 +28,7 @@ class PublicMarketplaceController extends Controller
             'marketplace.home',
             compact(
                 'featuredBusinesses',
-                'publicCities',
-                'category',
-                'categories',
-                'activeCategoryName'
+                'publicCities'
             )
         );
     }
@@ -198,7 +195,10 @@ class PublicMarketplaceController extends Controller
                 'businesses',
                 'service',
                 'city',
-                'publicCities'
+                'publicCities',
+                'category',
+                'categories',
+                'activeCategoryName'
             )
         );
     }
