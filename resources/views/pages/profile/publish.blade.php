@@ -3,6 +3,7 @@
 use App\Models\Business;
 use App\Models\Service;
 use App\Models\ServiceCategory;
+use App\Services\BrazilianCityService;
 use App\Support\BrazilianInput;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,8 @@ use Livewire\Component;
 
 new #[Title('Divulgar meus serviços | Negozia')] class extends Component
 {
+    public string $state = '';
+
     public string $city = '';
 
     public string $whatsapp = '';
@@ -38,6 +41,7 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
             return;
         }
 
+        $this->state = $business->state ?? '';
         $this->city = $business->city ?? '';
         $this->whatsapp = $business->whatsapp ?? '';
         $this->description = $business->public_description ?? '';
@@ -67,6 +71,24 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
         if ($this->published) {
             $this->publicUrl = route('marketplace.show', $business->public_slug);
         }
+    }
+
+    #[Computed]
+    public function states(): array
+    {
+        return app(BrazilianCityService::class)->states();
+    }
+
+    #[Computed]
+    public function availableCities(): array
+    {
+        return app(BrazilianCityService::class)->cities($this->state);
+    }
+
+    public function updatedState(): void
+    {
+        $this->city = '';
+        unset($this->availableCities);
     }
 
     #[Computed]
@@ -107,7 +129,8 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
         abort_unless($business && $business->onboarding_completed_at, 403);
 
         $validated = $this->validate([
-            'city' => ['required', 'string', 'max:255'],
+            'state' => ['required', Rule::in(array_keys($this->states))],
+            'city' => ['required', Rule::in($this->availableCities)],
             'whatsapp' => ['required', 'string', 'max:30'],
             'categoryId' => [
                 'required',
@@ -124,7 +147,10 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
             ],
             'description' => ['nullable', 'string', 'max:1000'],
         ], [
-            'city.required' => 'Informe a cidade onde você presta serviços.',
+            'state.required' => 'Escolha o estado onde você atende.',
+            'state.in' => 'Selecione uma UF válida.',
+            'city.required' => 'Escolha a cidade onde você presta serviços.',
+            'city.in' => 'Selecione uma cidade válida da UF escolhida.',
             'whatsapp.required' => 'Informe o WhatsApp para receber contatos.',
             'categoryId.required' => 'Escolha a categoria de serviços.',
             'serviceIds.required' => 'Selecione pelo menos um serviço.',
@@ -155,7 +181,8 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
 
         DB::transaction(function () use ($business, $validated, $services, $slug): void {
             $business->update([
-                'city' => trim($validated['city']),
+                'state' => $validated['state'],
+                'city' => $validated['city'],
                 'whatsapp' => BrazilianInput::phone($validated['whatsapp']),
                 'public_description' => trim($validated['description'] ?? '') ?: null,
                 'public_services' => $services->pluck('name')->implode(', '),
@@ -209,14 +236,40 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
             </p>
         </div>
 
-        <div>
-            <label for="profile-city" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                Cidade onde atende
-            </label>
-            <input id="profile-city" type="text" wire:model="city" autocomplete="address-level2"
-                placeholder="Ex.: Almenara"
-                class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
-            @error('city') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+        <div class="grid gap-4 sm:grid-cols-3">
+            <div class="sm:col-span-1">
+                <label for="profile-state" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                    Estado (UF)
+                </label>
+                <select id="profile-state" wire:model.live="state" autocomplete="address-level1"
+                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                    <option value="">Selecione a UF</option>
+                    @foreach ($this->states as $uf => $stateName)
+                        <option value="{{ $uf }}">{{ $uf }} — {{ $stateName }}</option>
+                    @endforeach
+                </select>
+                @error('state') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div class="sm:col-span-2">
+                <label for="profile-city" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                    Cidade onde atende
+                </label>
+                <select id="profile-city" wire:model="city" autocomplete="address-level2" wire:key="profile-city-{{ $state }}"
+                    @disabled($state === '' || $this->availableCities === [])
+                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                    <option value="">Selecione a cidade</option>
+                    @foreach ($this->availableCities as $cityName)
+                        <option value="{{ $cityName }}">{{ $cityName }}</option>
+                    @endforeach
+                </select>
+                <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400" wire:loading wire:target="state">Carregando municípios...</p>
+                @if ($state !== '' && $this->availableCities === [])
+                    <p class="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                        Não foi possível carregar os municípios. Tente escolher a UF novamente.
+                    </p>
+                @endif
+                @error('city') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
         </div>
 
         <div>
