@@ -137,6 +137,29 @@ class BusinessActivationTest extends TestCase
             ->assertDontSee('Empresa Com Proposta');
     }
 
+    public function test_admin_can_filter_companies_still_without_activation(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        Business::factory()->create([
+            'name' => 'Empresa Ainda Inativa',
+            'public_profile_enabled' => false,
+        ]);
+        Business::factory()->create([
+            'name' => 'Empresa Já Publicada',
+            'public_profile_enabled' => true,
+            'public_slug' => 'empresa-ja-publicada',
+            'public_services' => 'Eletricista',
+            'city' => 'Almenara',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test('pages::admin.businesses.index')
+            ->set('activationFilter', 'not_activated')
+            ->assertSee('Empresa Ainda Inativa')
+            ->assertDontSee('Empresa Já Publicada');
+    }
+
     public function test_dashboard_offers_profile_publication_to_new_company(): void
     {
         $user = User::factory()->create();
