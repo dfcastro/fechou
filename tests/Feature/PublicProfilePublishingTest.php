@@ -89,7 +89,7 @@ class PublicProfilePublishingTest extends TestCase
 
         Livewire::actingAs($user)
             ->test('pages::profile.publish')
-            ->assertSee('Publique seus serviços no Negozia')
+            ->assertSee('Mostre seu trabalho para novos clientes')
             ->set('city', 'Almenara')
             ->set('categoryId', (string) $category->id)
             ->set('serviceIds', [(string) $service->id])

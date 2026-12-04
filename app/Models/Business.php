@@ -24,6 +24,7 @@ class Business extends Model
         'phone',
         'whatsapp',
         'logo_path',
+        'profile_photo_path',
         'public_profile_enabled',
         'public_slug',
         'public_description',
@@ -73,6 +74,13 @@ class Business extends Model
     public function quotes(): HasMany
     {
         return $this->hasMany(Quote::class);
+    }
+
+    public function portfolioPhotos(): HasMany
+    {
+        return $this->hasMany(BusinessPortfolioPhoto::class)
+            ->orderBy('sort_order')
+            ->orderBy('id');
     }
 
     public function services(): BelongsToMany

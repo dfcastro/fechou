@@ -17,6 +17,7 @@ class PublicMarketplaceController extends Controller
             ->publiclyListed()
             ->with([
                 'services.category',
+                'portfolioPhotos',
             ])
             ->latest()
             ->limit(6)
@@ -64,6 +65,7 @@ class PublicMarketplaceController extends Controller
             ->publiclyListed()
             ->with([
                 'services.category',
+                'portfolioPhotos',
             ])
             ->when(
                 $service !== '',
@@ -173,6 +175,7 @@ class PublicMarketplaceController extends Controller
             ->publiclyListed()
             ->with([
                 'services.category',
+                'portfolioPhotos',
             ])
             ->where(
                 'public_slug',

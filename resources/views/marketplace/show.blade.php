@@ -59,7 +59,13 @@
 
         <div class="mt-10 flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-7">
             <div class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-white/15 bg-white text-emerald-700 shadow-2xl shadow-emerald-950/30 sm:size-28">
-                @if ($business->logo_path)
+                @if ($business->profile_photo_path)
+                    <img
+                        src="{{ asset('storage/'.$business->profile_photo_path) }}"
+                        alt="Foto do profissional {{ $business->name }}"
+                        class="h-full w-full object-cover"
+                    >
+                @elseif ($business->logo_path)
                     <img
                         src="{{ asset('storage/' . $business->logo_path) }}"
                         alt="Logo de {{ $business->name }}"
@@ -155,6 +161,31 @@
                     @endforeach
                 </div>
             </article>
+
+            @if ($business->portfolioPhotos->isNotEmpty())
+                <section class="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900" aria-labelledby="portfolio-title">
+                    <div class="border-b border-zinc-100 px-6 py-5 dark:border-zinc-800 sm:px-7">
+                        <p class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Portfólio</p>
+                        <h2 id="portfolio-title" class="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+                            Trabalhos realizados
+                        </h2>
+                        <p class="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+                            Fotos compartilhadas pelo próprio profissional.
+                        </p>
+                    </div>
+                    <div class="grid gap-3 p-5 sm:grid-cols-2 sm:p-7">
+                        @foreach ($business->portfolioPhotos as $index => $portfolioPhoto)
+                            <a href="{{ asset('storage/'.$portfolioPhoto->path) }}"
+                                target="_blank" rel="noopener noreferrer"
+                                class="group block overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-zinc-700 dark:bg-zinc-950">
+                                <img src="{{ asset('storage/'.$portfolioPhoto->path) }}"
+                                    alt="Trabalho realizado por {{ $business->name }}, foto {{ $index + 1 }}"
+                                    loading="lazy" class="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.025]">
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
 
             @if ($business->public_description)
                 <article class="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-7">
