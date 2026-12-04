@@ -136,7 +136,16 @@ class PublicMarketplaceController extends Controller
             )
             ->when(
                 $cityName !== '',
-                fn ($query) => $query->where('city', $cityName)
+                function ($query) use ($cityName, $uf): void {
+                    if ($uf === null) {
+                        // Preserva links antigos que pesquisavam parte do nome.
+                        $query->where('city', 'like', '%'.$cityName.'%');
+
+                        return;
+                    }
+
+                    $query->where('city', $cityName);
+                }
             )
             ->when(
                 $uf !== null,
