@@ -3,13 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Business;
+use App\Services\BrazilianCityService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PublicMarketplaceController extends Controller
 {
-    public function home(): View
+    public function home(BrazilianCityService $cityService): View
     {
+        $publicCities = $cityService->listedCities();
+
         $featuredBusinesses = Business::query()
             ->publiclyListed()
             ->with([
@@ -22,13 +25,15 @@ class PublicMarketplaceController extends Controller
         return view(
             'marketplace.home',
             compact(
-                'featuredBusinesses'
+                'featuredBusinesses',
+                'publicCities'
             )
         );
     }
 
     public function index(
-        Request $request
+        Request $request,
+        BrazilianCityService $cityService
     ): View {
         $service = trim(
             (string) $request->query(
@@ -43,6 +48,17 @@ class PublicMarketplaceController extends Controller
                 ''
             )
         );
+        $publicCities = $cityService->listedCities();
+
+        $uf = null;
+        $cityName = $city;
+
+        if (str_contains($city, '|')) {
+            [$candidateUf, $candidateCity] = explode('|', $city, 2);
+            $uf = $candidateUf;
+            $cityName = $candidateCity;
+        }
+
 
         $businesses = Business::query()
             ->publiclyListed()
@@ -119,12 +135,12 @@ class PublicMarketplaceController extends Controller
                 }
             )
             ->when(
-                $city !== '',
-                fn ($query) => $query->where(
-                    'city',
-                    'like',
-                    '%'.$city.'%'
-                )
+                $cityName !== '',
+                fn ($query) => $query->where('city', $cityName)
+            )
+            ->when(
+                $uf !== null,
+                fn ($query) => $query->where('state', $uf)
             )
             ->orderBy('name')
             ->paginate(12)
@@ -135,7 +151,8 @@ class PublicMarketplaceController extends Controller
             compact(
                 'businesses',
                 'service',
-                'city'
+                'city',
+                'publicCities'
             )
         );
     }
