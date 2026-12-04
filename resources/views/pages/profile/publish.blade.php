@@ -326,17 +326,20 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
 ?>
 
 <div class="mx-auto w-full max-w-3xl space-y-6">
-    <header class="space-y-2">
-        <p class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
-            Divulgação gratuita
-        </p>
-        <h1 class="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-            {{ $published ? 'Seu perfil profissional' : 'Publique seus serviços no Negozia' }}
-        </h1>
-        <p class="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-            Apareça no catálogo de profissionais da sua cidade. Informe onde atende e escolha seus serviços:
-            não é necessário criar uma proposta para publicar o perfil.
-        </p>
+    <header class="relative overflow-hidden rounded-3xl bg-zinc-950 px-6 py-8 text-white shadow-lg shadow-emerald-950/10 sm:px-8">
+        <div class="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-emerald-600/20 blur-3xl"></div>
+        <div class="relative">
+            <p class="inline-flex rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold tracking-wide text-emerald-300">
+                Sua vitrine gratuita no NegoZia
+            </p>
+            <h1 class="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
+                {{ $published ? 'Personalize sua vitrine profissional' : 'Mostre seu trabalho para novos clientes' }}
+            </h1>
+            <p class="mt-3 max-w-2xl text-sm leading-6 text-zinc-300">
+                Escolha seus serviços, informe onde atende e, se quiser, adicione uma foto e imagens dos seus trabalhos.
+                Seu perfil pode ser publicado mesmo sem fotos ou apresentação.
+            </p>
+        </div>
     </header>
 
     @if ($published)
@@ -443,13 +446,97 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
             @error('serviceIds.*') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
         </fieldset>
 
+        <section class="space-y-4 rounded-2xl border border-zinc-200 bg-zinc-50/60 p-4 dark:border-zinc-700 dark:bg-zinc-950/40">
+            <div>
+                <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Dê uma identidade ao seu perfil</h2>
+                <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                    Essas imagens aparecem na vitrine, não nos PDFs de propostas. Não é necessário contratar o plano Pro.
+                </p>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-[112px_1fr] sm:items-center">
+                <div class="flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-emerald-200 bg-white text-3xl font-bold text-emerald-700 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                    @if ($profilePhoto)
+                        <img src="{{ $profilePhoto->temporaryUrl() }}" alt="Prévia da foto de perfil" class="h-full w-full object-cover">
+                    @elseif (auth()->user()?->business?->profile_photo_path)
+                        <img src="{{ asset('storage/'.auth()->user()->business->profile_photo_path) }}" alt="Foto atual do perfil" class="h-full w-full object-cover">
+                    @else
+                        {{ mb_strtoupper(mb_substr(auth()->user()?->business?->name ?? 'N', 0, 1)) }}
+                    @endif
+                </div>
+                <div class="space-y-2">
+                    <label for="profile-photo" class="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                        Foto do profissional <span class="font-normal text-zinc-500">(opcional)</span>
+                    </label>
+                    <input id="profile-photo" type="file" wire:model="profilePhoto"
+                        accept="image/jpeg,image/png,image/webp"
+                        class="block w-full max-w-full text-xs text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-semibold file:text-emerald-700 hover:file:bg-emerald-100 dark:text-zinc-300">
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                        JPG, PNG ou WebP, até 3 MB. Use uma foto em que o cliente consiga reconhecer você ou sua equipe.
+                    </p>
+                    @error('profilePhoto') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                    @if (auth()->user()?->business?->profile_photo_path)
+                        <button type="button" wire:click="removeProfilePhoto"
+                            wire:confirm="Deseja remover a foto do seu perfil?"
+                            class="text-xs font-semibold text-red-600 underline">
+                            Remover foto atual
+                        </button>
+                    @endif
+                </div>
+            </div>
+
+            <div class="border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                <label for="portfolio-photos" class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    Fotos dos trabalhos realizados <span class="font-normal text-zinc-500">(opcional)</span>
+                </label>
+                <p class="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                    Você pode mostrar até 5 trabalhos. Escolha fotos próprias ou que tenha autorização para divulgar.
+                </p>
+                <input id="portfolio-photos" type="file" multiple wire:model="portfolioUploads"
+                    accept="image/jpeg,image/png,image/webp"
+                    class="mt-3 block w-full text-xs text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-semibold file:text-emerald-700 hover:file:bg-emerald-100 dark:text-zinc-300">
+                <p class="mt-1 text-xs text-zinc-500">Máximo de 3 MB por imagem; até 5 fotos no total.</p>
+                @error('portfolioUploads') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                @error('portfolioUploads.*') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                <p wire:loading wire:target="profilePhoto,portfolioUploads" class="mt-2 text-xs text-emerald-700">
+                    Carregando imagens...
+                </p>
+
+                @if ($this->portfolioPhotos->isNotEmpty() || count($portfolioUploads) > 0)
+                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        @foreach ($this->portfolioPhotos as $existingPhoto)
+                            <div wire:key="portfolio-existing-{{ $existingPhoto->id }}" class="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+                                <img src="{{ asset('storage/'.$existingPhoto->path) }}"
+                                    alt="Foto de trabalho já publicada" class="aspect-[4/3] w-full object-cover">
+                                <button type="button" wire:click="removePortfolioPhoto({{ $existingPhoto->id }})"
+                                    wire:confirm="Remover esta foto do seu portfólio?"
+                                    class="w-full p-2 text-xs font-semibold text-red-600 hover:underline">
+                                    Remover foto
+                                </button>
+                            </div>
+                        @endforeach
+                        @foreach ($portfolioUploads as $index => $upload)
+                            <div wire:key="portfolio-new-{{ $index }}" class="overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30">
+                                <img src="{{ $upload->temporaryUrl() }}" alt="Prévia da foto de trabalho" class="aspect-[4/3] w-full object-cover">
+                                <p class="p-2 text-center text-xs font-medium text-emerald-700 dark:text-emerald-300">Nova foto — ainda não salva</p>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </section>
+
         <div>
-            <label for="profile-description" class="mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                Apresentação <span class="font-normal text-zinc-500">(opcional)</span>
+            <label for="profile-description" class="mb-1.5 block text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                Conte um pouco sobre seu trabalho <span class="font-normal text-zinc-500">(opcional)</span>
             </label>
-            <textarea id="profile-description" rows="3" wire:model="description" maxlength="1000"
-                placeholder="Ex.: Faço instalação e manutenção, com atendimento em Almenara e região."
-                class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"></textarea>
+            <p class="mb-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                Diga quais serviços realiza, onde atende e o que considera importante no seu trabalho.
+                Não precisa ser um texto longo.
+            </p>
+            <textarea id="profile-description" rows="4" wire:model="description" maxlength="1000"
+                placeholder="{{ $this->descriptionExample }}"
+                class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"></textarea>
             @error('description') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
 
