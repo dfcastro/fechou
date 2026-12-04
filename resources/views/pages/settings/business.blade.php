@@ -718,6 +718,25 @@ new #[Title('Empresa | Negozia')]
     </div>
 
 
+    <section class="flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 dark:border-emerald-900/50 dark:from-emerald-950/30 dark:to-zinc-900 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                Perfil público gratuito
+            </p>
+            <h2 class="mt-1 text-lg font-semibold text-zinc-950 dark:text-white">
+                Mostre seus serviços e trabalhos no NegoZia
+            </h2>
+            <p class="mt-2 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                Personalize sua vitrine com foto profissional, fotos dos trabalhos e uma apresentação.
+                Essas imagens não alteram a logo das propostas e PDFs.
+            </p>
+        </div>
+        <a href="{{ route('profile.publish') }}" wire:navigate
+            class="inline-flex shrink-0 items-center justify-center rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700">
+            Editar minha vitrine
+        </a>
+    </section>
+
     <form wire:submit="save" class="space-y-5">
 
         {{-- ===================================================== --}}
