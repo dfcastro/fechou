@@ -271,6 +271,7 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
             return;
         }
 
+        $existingPortfolioCount = $business->portfolioPhotos()->count();
         $oldProfilePath = $business->profile_photo_path;
         $newProfilePath = null;
         $newPortfolioPaths = [];
@@ -284,7 +285,7 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
                 $newPortfolioPaths[] = $upload->store('business-portfolios/'.$business->id, 'public');
             }
 
-            DB::transaction(function () use ($business, $validated, $services, $slug, $newProfilePath, $newPortfolioPaths): void {
+            DB::transaction(function () use ($business, $validated, $services, $slug, $newProfilePath, $newPortfolioPaths, $existingPortfolioCount): void {
                 $business->update([
                     'state' => $validated['state'],
                     'city' => $validated['city'],
@@ -301,7 +302,7 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
                 foreach ($newPortfolioPaths as $index => $photoPath) {
                     $business->portfolioPhotos()->create([
                         'path' => $photoPath,
-                        'sort_order' => $index + $business->portfolioPhotos()->count(),
+                        'sort_order' => $existingPortfolioCount + $index,
                     ]);
                 }
             });
