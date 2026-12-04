@@ -72,11 +72,9 @@
                 "
             >
 
-            <input
-                type="search"
+            <select
                 name="cidade"
-                value="{{ $city }}"
-                placeholder="Cidade"
+                aria-label="Cidade onde procura serviços"
                 class="
                     rounded-xl
                     border border-zinc-200
@@ -88,6 +86,13 @@
                     dark:bg-zinc-950
                 "
             >
+                <option value="">Todas as cidades</option>
+                @foreach ($publicCities as $place)
+                    <option value="{{ $place['value'] }}" @selected($city === $place['value'])>
+                        {{ $place['label'] }}
+                    </option>
+                @endforeach
+            </select>
 
             <button
                 class="
