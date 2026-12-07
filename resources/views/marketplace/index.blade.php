@@ -222,15 +222,22 @@
                                     <span class="absolute inset-0 bg-gradient-to-t from-zinc-950/35 via-transparent to-transparent" aria-hidden="true"></span>
                                 </a>
                             @else
+                                {{-- Ilustração decorativa, sem simular fotos de trabalhos ou avaliações. --}}
                                 <div aria-hidden="true" class="absolute -right-6 -top-12 size-44 rounded-full border border-white/10 bg-white/5"></div>
                                 <div aria-hidden="true" class="absolute right-12 top-4 size-24 rounded-full border border-white/10"></div>
-                                <div class="absolute bottom-5 left-5 flex items-center gap-2 text-xs font-semibold text-emerald-100">
-                                    <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-4.35 6-11a6 6 0 0 0-12 0c0 6.65 6 11 6 11Z"/>
-                                        <circle cx="12" cy="10" r="2"/>
+                                <div aria-hidden="true" class="absolute inset-0 flex items-center justify-center">
+                                    <svg class="size-20 text-emerald-100/20 sm:size-24" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <rect x="19" y="30" width="58" height="44" rx="9" />
+                                        <path d="M35 30v-6a7 7 0 0 1 7-7h12a7 7 0 0 1 7 7v6M19 48h58M42 44h12v8H42z" />
                                     </svg>
-                                    Serviços em {{ $business->city }}
                                 </div>
+                                <span class="absolute left-5 top-5 inline-flex max-w-[calc(100%-2.5rem)] items-center gap-1.5 rounded-full border border-white/20 bg-black/15 px-3 py-1.5 text-xs font-medium text-white">
+                                    <svg aria-hidden="true" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-4.35 6-11a6 6 0 0 0-12 0c0 6.65 6 11 6 11Z" />
+                                        <circle cx="12" cy="10" r="2" />
+                                    </svg>
+                                    <span class="truncate">Serviços em {{ $business->city }}</span>
+                                </span>
                             @endif
                         </div>
 
