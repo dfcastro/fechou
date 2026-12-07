@@ -836,6 +836,11 @@
             ">
 
             @foreach ($featuredBusinesses as $business)
+                @php
+                    $primaryCategory = $business->primaryServiceCategory
+                        ?? $business->services->first()?->category;
+                    $theme = \App\Support\MarketplaceCategoryTheme::for($primaryCategory?->slug);
+                @endphp
                 <article class="
                         rounded-2xl
                         border border-zinc-200
@@ -858,6 +863,11 @@
                                 alt="Exemplo de trabalho de {{ $business->name }}" loading="lazy"
                                 class="aspect-[16/8] w-full object-cover transition duration-300 hover:scale-[1.02]">
                         </a>
+                    @else
+                        <div class="-mx-5 -mt-5 mb-5 relative h-28 overflow-hidden rounded-t-2xl"
+                            style="background: linear-gradient(125deg, {{ $theme['from'] }}, {{ $theme['to'] }});">
+                            @include('marketplace.partials.category-banner-art', ['theme' => $theme])
+                        </div>
                     @endif
 
                     <div class="
