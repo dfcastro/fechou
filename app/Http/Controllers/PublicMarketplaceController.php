@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Business;
 use App\Models\ServiceCategory;
 use App\Services\BrazilianCityService;
+use App\Services\LocalServicePages;
 use App\Services\BusinessProfileMetricsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,8 @@ class PublicMarketplaceController extends Controller
             )
         );
         $publicCities = $cityService->listedCities();
+
+        $localCategoryPages = app(LocalServicePages::class)->available();
 
         $category = trim((string) $request->query('categoria', ''));
 
@@ -202,7 +205,8 @@ class PublicMarketplaceController extends Controller
                 'publicCities',
                 'category',
                 'categories',
-                'activeCategoryName'
+                'activeCategoryName',
+                'localCategoryPages'
             )
         );
     }

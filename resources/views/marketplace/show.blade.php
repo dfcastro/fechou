@@ -113,6 +113,13 @@
     $serviceCount = $serviceNames->count();
     $primaryCategory = $business->primaryServiceCategory
         ?? $business->services->first()?->category;
+    $otherCategories = $business->services
+        ->filter(fn ($service) => $service->active && $service->category?->active)
+        ->pluck('category')
+        ->filter()
+        ->unique('id')
+        ->reject(fn ($cat) => $cat->id === $primaryCategory?->id)
+        ->values();
     $theme = \App\Support\MarketplaceCategoryTheme::for($primaryCategory?->slug);
     $whatsappUrl = $business->publicWhatsAppUrl();
 
@@ -189,6 +196,21 @@
                     <p class="mt-3 text-sm font-medium text-emerald-200">
                         {{ $serviceCount }} {{ $serviceCount === 1 ? 'serviço divulgado' : 'serviços divulgados' }}
                     </p>
+                @endif
+
+                @if ($primaryCategory || $otherCategories->isNotEmpty())
+                    <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Especialidades profissionais">
+                        @if ($primaryCategory)
+                            <span class="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
+                                Área principal: {{ $primaryCategory->name }}
+                            </span>
+                        @endif
+                        @foreach ($otherCategories as $otherCategory)
+                            <span class="rounded-full border border-white/15 bg-black/15 px-3 py-1.5 text-xs font-medium text-white">
+                                {{ $otherCategory->name }}
+                            </span>
+                        @endforeach
+                    </div>
                 @endif
 
                 @if ($business->public_description)

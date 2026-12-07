@@ -11,6 +11,7 @@ use App\Http\Controllers\MercadoPagoSubscriptionController;
 use App\Http\Controllers\StripeCheckoutController;
 use App\Http\Controllers\QuotePdfController;
 use App\Http\Controllers\PublicMarketplaceController;
+use App\Http\Controllers\LocalServicesController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\TrackMarketingFunnel;
 use App\Services\MarketingFunnelService;
@@ -45,6 +46,11 @@ Route::get(
     'empresas',
     [PublicMarketplaceController::class, 'index']
 )->name('marketplace.index');
+
+Route::get(
+    'servicos/{categoria}/{uf}/{cidade}',
+    LocalServicesController::class
+)->name('marketplace.local');
 
 Route::get(
     'empresas/{slug}',

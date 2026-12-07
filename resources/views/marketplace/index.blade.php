@@ -144,6 +144,29 @@
     </section>
 @endif
 
+{{-- LINKS LOCAIS REAIS: somente áreas com profissionais publicados --}}
+@if ($localCategoryPages->isNotEmpty())
+    <section class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950"
+        aria-labelledby="local-pages-title">
+        <div class="mx-auto max-w-7xl px-5 py-6 sm:px-6 lg:px-8">
+            <h2 id="local-pages-title" class="text-sm font-bold text-zinc-950 dark:text-white">
+                Encontre serviços por cidade
+            </h2>
+            <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                Localidades e categorias com profissionais realmente disponíveis no catálogo.
+            </p>
+            <nav aria-label="Serviços disponíveis por cidade" class="mt-3 flex flex-wrap gap-2">
+                @foreach ($localCategoryPages->take(12) as $localPage)
+                    <a href="{{ route('marketplace.local', ['categoria' => $localPage['category_slug'], 'uf' => strtolower($localPage['uf']), 'cidade' => $localPage['city_slug']]) }}"
+                        class="inline-flex rounded-full border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:border-emerald-500 hover:bg-emerald-50 dark:border-emerald-900 dark:bg-zinc-900 dark:text-emerald-300">
+                        {{ $localPage['category_name'] }} em {{ $localPage['city'] }} / {{ $localPage['uf'] }}
+                    </a>
+                @endforeach
+            </nav>
+        </div>
+    </section>
+@endif
+
 {{-- RESULTADOS --}}
 <section class="bg-zinc-50 py-10 dark:bg-zinc-950 sm:py-12">
     <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
@@ -210,6 +233,13 @@
                         $primaryCategory = $business->primaryServiceCategory
                             ?? $business->services->first()?->category;
                         $categoryName = $primaryCategory?->name;
+                        $otherCategories = $business->services
+                            ->filter(fn ($service) => $service->active && $service->category?->active)
+                            ->pluck('category')
+                            ->filter()
+                            ->unique('id')
+                            ->reject(fn ($cat) => $cat->id === $primaryCategory?->id)
+                            ->values();
                         $theme = \App\Support\MarketplaceCategoryTheme::for($primaryCategory?->slug);
                     @endphp
 
@@ -256,7 +286,7 @@
                                 @endif
                             </div>
 
-                            <h3 class="mt-4 truncate text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
+                            <h3 class="mt-4 line-clamp-2 min-h-7 break-words text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
                                 <a href="{{ route('marketplace.show', $business->public_slug) }}" class="hover:text-emerald-700 dark:hover:text-emerald-400">
                                     {{ $business->name }}
                                 </a>
@@ -269,6 +299,17 @@
                                 </svg>
                                 {{ $business->city }}@if ($business->state) / {{ $business->state }}@endif
                             </p>
+                            @if ($otherCategories->isNotEmpty())
+                                <p class="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                                    Também atua em:
+                                    @foreach ($otherCategories->take(2) as $otherCategory)
+                                        <span class="font-medium text-zinc-700 dark:text-zinc-200">{{ $otherCategory->name }}</span>@if (! $loop->last), @endif
+                                    @endforeach
+                                    @if ($otherCategories->count() > 2)
+                                        e mais {{ $otherCategories->count() - 2 }}
+                                    @endif
+                                </p>
+                            @endif
 
                             @if ($business->public_description)
                                 <p class="mt-4 line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">

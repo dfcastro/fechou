@@ -3,14 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Business;
+use App\Services\LocalServicePages;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 
 class SitemapController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(LocalServicePages $localPages): Response
     {
-        $xml = Cache::remember('seo:sitemap:v1', now()->addHour(), function (): string {
+        $xml = Cache::remember('seo:sitemap:v2', now()->addHour(), function () use ($localPages): string {
             $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
             $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
 
@@ -35,6 +36,11 @@ class SitemapController extends Controller
                     route('marketplace.show', $business->public_slug),
                     $business->updated_at?->toAtomString()
                 );
+            }
+
+            // Only real category/city combinations with published active providers.
+            foreach ($localPages->available() as $page) {
+                $xml .= $this->urlEntry($localPages->url($page));
             }
 
             return $xml.'</urlset>'."\n";

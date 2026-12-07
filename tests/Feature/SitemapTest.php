@@ -16,6 +16,7 @@ class SitemapTest extends TestCase
         parent::setUp();
 
         Cache::forget('seo:sitemap:v1');
+        Cache::forget('seo:sitemap:v2');
     }
 
     public function test_sitemap_lists_the_main_public_pages_as_xml(): void
