@@ -38,8 +38,20 @@ class PublicProfileMetricsTest extends TestCase
     {
         $business = $this->publishedBusiness();
 
-        $this->get(route('marketplace.show', $business->public_slug))->assertOk();
-        $this->get(route('marketplace.show', $business->public_slug))->assertOk();
+        // Exercise the same browser session twice. Laravel's array-session
+        // test client creates a fresh session ID between separate GET requests.
+        $session = app('session')->driver();
+        $session->start();
+
+        $request = \Illuminate\Http\Request::create(
+            route('marketplace.show', $business->public_slug),
+            'GET'
+        );
+        $request->setLaravelSession($session);
+
+        $metrics = app(BusinessProfileMetricsService::class);
+        $metrics->recordView($business, $request);
+        $metrics->recordView($business, $request);
 
         $this->assertDatabaseHas('business_profile_daily_metrics', [
             'business_id' => $business->id,
