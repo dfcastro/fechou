@@ -44,10 +44,8 @@ class BusinessProfileMetricsService
     {
         $query = BusinessProfileDailyMetric::query()
             ->where('business_id', $business->id)
-            ->whereBetween('date', [
-                today()->subDays(29)->toDateString(),
-                today()->toDateString(),
-            ]);
+            ->whereDate('date', '>=', today()->subDays(29)->toDateString())
+            ->whereDate('date', '<=', today()->toDateString());
 
         return [
             'views' => (int) (clone $query)->sum('profile_views'),
@@ -59,7 +57,7 @@ class BusinessProfileMetricsService
     {
         $daily = BusinessProfileDailyMetric::query()->firstOrCreate([
             'business_id' => $business->id,
-            'date' => today()->toDateString(),
+            'date' => today()->startOfDay(),
         ]);
 
         $daily->increment($column);
