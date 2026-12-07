@@ -31,6 +31,9 @@ new #[Title('Empresa | Negozia')]
 
     public string $publicServiceCategoryId = '';
 
+    /** @var list<string> */
+    public array $publicAdditionalCategoryIds = [];
+
     public array $publicServiceIds = [];
 
     public string $address = '';
@@ -79,31 +82,61 @@ new #[Title('Empresa | Negozia')]
             ->get();
     }
 
-    #[Computed]
-    public function availableServices()
+    /** @return list<int> */
+    private function selectedPublicCategoryIds(): array
     {
-        if (
-            blank(
-                $this->publicServiceCategoryId
-            )
-        ) {
+        return array_values(array_unique(array_filter(array_map(
+            'intval',
+            array_merge([$this->publicServiceCategoryId], $this->publicAdditionalCategoryIds)
+        ))));
+    }
+
+    #[Computed]
+    public function selectedPublicServiceCategories()
+    {
+        $ids = $this->selectedPublicCategoryIds();
+
+        if ($ids === []) {
             return collect();
         }
 
-        return Service::query()
-            ->where(
-                'service_category_id',
-                (int) $this->publicServiceCategoryId
-            )
+        return ServiceCategory::query()
+            ->whereIn('id', $ids)
             ->where('active', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
+            ->with(['services' => fn ($query) => $query
+                ->where('active', true)
+                ->orderBy('sort_order')->orderBy('name')])
+            ->get()
+            ->sortBy(fn ($category) => array_search($category->id, $ids, true))
+            ->values();
+    }
+
+    private function prunePublicServices(): void
+    {
+        $this->publicServiceIds = Service::query()
+            ->whereIn('id', array_map('intval', $this->publicServiceIds))
+            ->whereIn('service_category_id', $this->selectedPublicCategoryIds())
+            ->where('active', true)
+            ->pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        unset($this->selectedPublicServiceCategories);
     }
 
     public function updatedPublicServiceCategoryId(): void
     {
-        $this->publicServiceIds = [];
+        $this->publicAdditionalCategoryIds = array_values(array_filter(
+            $this->publicAdditionalCategoryIds,
+            fn ($id) => $id !== $this->publicServiceCategoryId
+        ));
+
+        $this->prunePublicServices();
+    }
+
+    public function updatedPublicAdditionalCategoryIds(): void
+    {
+        $this->prunePublicServices();
     }
 
     #[Computed]
@@ -189,14 +222,21 @@ new #[Title('Empresa | Negozia')]
                 ->values()
                 ->all();
 
-        $selectedCategory =
-            $selectedServices->first();
+        $selectedCategory = $selectedServices->first();
 
-        $this->publicServiceCategoryId =
-            $selectedCategory
-                ? (string) $selectedCategory
-                    ->service_category_id
-                : '';
+        $this->publicServiceCategoryId = (string) (
+            $business->primary_service_category_id
+                ?: $selectedCategory?->service_category_id
+                ?: ''
+        );
+
+        $this->publicAdditionalCategoryIds = $selectedServices
+            ->pluck('service_category_id')
+            ->unique()
+            ->filter(fn ($id) => (string) $id !== $this->publicServiceCategoryId)
+            ->map(fn ($id) => (string) $id)
+            ->values()
+            ->all();
 
         $this->address = $business->address ?? '';
         $this->addressNumber =
@@ -360,13 +400,22 @@ new #[Title('Empresa | Negozia')]
                 'exists:service_categories,id',
             ],
 
-            'publicServiceIds' => [
-                'array',
+            'publicAdditionalCategoryIds' => ['array', 'max:5'],
+            'publicAdditionalCategoryIds.*' => [
+                'required',
+                'integer',
+                'distinct',
+                \Illuminate\Validation\Rule::exists('service_categories', 'id')->where('active', true),
             ],
+
+            'publicServiceIds' => ['array', 'max:30'],
 
             'publicServiceIds.*' => [
                 'integer',
-                'exists:services,id',
+                'distinct',
+                \Illuminate\Validation\Rule::exists('services', 'id')
+                    ->whereIn('service_category_id', $this->selectedPublicCategoryIds())
+                    ->where('active', true),
             ],
 
             'address' => [
@@ -512,36 +561,28 @@ new #[Title('Empresa | Negozia')]
 
         $selectedServices = collect();
 
-        if (
-            $categoryId > 0
-            && $serviceIds !== []
-        ) {
-            $selectedServices =
-                Service::query()
-                    ->whereIn(
-                        'id',
-                        $serviceIds
-                    )
-                    ->where(
-                        'service_category_id',
-                        $categoryId
-                    )
-                    ->where(
-                        'active',
-                        true
-                    )
-                    ->orderBy(
-                        'sort_order'
-                    )
-                    ->get();
+        if (in_array((string) $categoryId, $validated['publicAdditionalCategoryIds'], true)) {
+            $this->addError(
+                'publicAdditionalCategoryIds',
+                'A categoria principal já está selecionada.'
+            );
 
-            if (
-                $selectedServices->count()
-                !== count($serviceIds)
-            ) {
+            return;
+        }
+
+        if ($serviceIds !== []) {
+            $selectedServices = Service::query()
+                ->whereIn('id', $serviceIds)
+                ->whereIn('service_category_id', $this->selectedPublicCategoryIds())
+                ->where('active', true)
+                ->whereHas('category', fn ($query) => $query->where('active', true))
+                ->orderBy('sort_order')
+                ->get();
+
+            if ($selectedServices->count() !== count($serviceIds)) {
                 $this->addError(
                     'publicServiceIds',
-                    'Um ou mais serviços selecionados não pertencem à categoria informada.'
+                    'Selecione apenas serviços das categorias escolhidas.'
                 );
 
                 return;
@@ -612,6 +653,8 @@ new #[Title('Empresa | Negozia')]
                 (bool) $validated[
                     'publicProfileEnabled'
                 ],
+
+            'primary_service_category_id' => $categoryId > 0 ? $categoryId : null,
 
             'public_slug' =>
                 $publicSlug,
@@ -1534,214 +1577,81 @@ new #[Title('Empresa | Negozia')]
                     </span>
                 </label>
 
-                <div>
-                    <label class="
-                            mb-1.5 block
-                            text-sm font-medium
-                            text-zinc-700
-                            dark:text-zinc-300
-                        ">
-                        Categoria principal
-                    </label>
-
-                    <select
-                        wire:model.live="publicServiceCategoryId"
-                        class="
-                            w-full rounded-lg
-                            border border-zinc-300
-                            bg-white
-                            px-3 py-2.5
-                            text-sm text-zinc-900
-
-                            focus:border-emerald-500
-                            focus:ring-2
-                            focus:ring-emerald-500/20
-
-                            dark:border-zinc-700
-                            dark:bg-zinc-950
-                            dark:text-white
-                        "
-                    >
-                        <option value="">
-                            Selecione uma categoria
-                        </option>
-
-                        @foreach (
-                            $this->serviceCategories
-                            as $category
-                        )
-                            <option
-                                value="{{ $category->id }}"
-                            >
-                                {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-
-                    <p class="
-                            mt-1.5 text-xs
-                            text-zinc-500
-                            dark:text-zinc-400
-                        ">
-                        Escolha a área que melhor representa
-                        os serviços da sua empresa.
-                    </p>
-
-                    @error('publicServiceCategoryId')
-                        <p class="
-                                mt-1 text-sm
-                                text-red-600
-                                dark:text-red-400
-                            ">
-                            {{ $message }}
-                        </p>
-                    @enderror
-                </div>
-
-
-                @if ($publicServiceCategoryId)
+                <section class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
                     <div>
-                        <div class="
-                                flex flex-wrap
-                                items-end
-                                justify-between
-                                gap-2
-                            ">
-                            <div>
-                                <label class="
-                                        block
-                                        text-sm font-medium
-                                        text-zinc-700
-                                        dark:text-zinc-300
-                                    ">
-                                    Serviços oferecidos
-                                </label>
+                        <label for="business-main-category" class="mb-1.5 block text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+                            Categoria principal
+                        </label>
+                        <select id="business-main-category" wire:model.live="publicServiceCategoryId"
+                            class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                            <option value="">Escolha a área principal</option>
+                            @foreach ($this->serviceCategories as $category)
+                                <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                            A categoria principal determina o tema visual da sua vitrine.
+                        </p>
+                        @error('publicServiceCategoryId') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
 
-                                <p class="
-                                        mt-1 text-xs
-                                        text-zinc-500
-                                        dark:text-zinc-400
-                                    ">
-                                    Selecione todos os serviços
-                                    que sua empresa realiza.
-                                </p>
+                    @if ($publicServiceCategoryId)
+                        <details class="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950"
+                            @if ($publicAdditionalCategoryIds !== []) open @endif>
+                            <summary class="cursor-pointer text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                                Acrescentar outras áreas de atuação
+                            </summary>
+                            <p class="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+                                Selecione até cinco especialidades adicionais.
+                            </p>
+                            <div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                @foreach ($this->serviceCategories as $category)
+                                    @continue((string) $category->id === $publicServiceCategoryId)
+                                    <label wire:key="business-extra-category-{{ $category->id }}"
+                                        class="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900">
+                                        <input type="checkbox" wire:model.live="publicAdditionalCategoryIds" value="{{ $category->id }}"
+                                            class="rounded border-zinc-300 text-emerald-600">
+                                        {{ $category->name }}
+                                    </label>
+                                @endforeach
                             </div>
+                        </details>
+                        @error('publicAdditionalCategoryIds') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                        @error('publicAdditionalCategoryIds.*') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    @endif
 
-                            <span class="
-                                    text-xs font-medium
-                                    text-zinc-400
-                                ">
-                                {{
-                                    count(
-                                        $publicServiceIds
-                                    )
-                                }}
-                                selecionado(s)
-                            </span>
+                    <div class="space-y-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                Serviços oferecidos
+                            </h3>
+                            <span class="text-xs text-zinc-500">{{ count($publicServiceIds) }} selecionado(s)</span>
                         </div>
-
-                        <div class="
-                                mt-3
-                                grid gap-2
-
-                                sm:grid-cols-2
-                                lg:grid-cols-3
-                            ">
-                            @forelse (
-                                $this->availableServices
-                                as $service
-                            )
-                                <label
-                                    wire:key="public-service-{{ $service->id }}"
-                                    class="
-                                        flex cursor-pointer
-                                        items-start gap-3
-                                        rounded-xl
-                                        border border-zinc-200
-                                        bg-white
-                                        p-3
-                                        transition
-
-                                        hover:border-emerald-300
-                                        hover:bg-emerald-50/50
-
-                                        dark:border-zinc-700
-                                        dark:bg-zinc-950
-                                        dark:hover:border-emerald-800
-                                        dark:hover:bg-emerald-950/20
-                                    "
-                                >
-                                    <input
-                                        type="checkbox"
-                                        value="{{ $service->id }}"
-                                        wire:model="publicServiceIds"
-                                        class="
-                                            mt-0.5 size-4
-                                            rounded
-                                            border-zinc-300
-                                            text-emerald-600
-                                            focus:ring-emerald-500
-                                        "
-                                    >
-
-                                    <span class="
-                                            text-sm font-medium
-                                            text-zinc-800
-                                            dark:text-zinc-200
-                                        ">
-                                        {{ $service->name }}
-                                    </span>
-                                </label>
-                            @empty
-                                <p class="
-                                        text-sm
-                                        text-zinc-500
-                                        dark:text-zinc-400
-                                    ">
-                                    Nenhum serviço cadastrado
-                                    nesta categoria.
-                                </p>
-                            @endforelse
-                        </div>
-
-                        @error('publicServiceIds')
-                            <p class="
-                                    mt-2 text-sm
-                                    text-red-600
-                                    dark:text-red-400
-                                ">
-                                {{ $message }}
+                        @forelse ($this->selectedPublicServiceCategories as $category)
+                            <fieldset wire:key="business-service-group-{{ $category->id }}" class="space-y-2">
+                                <legend class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                                    {{ $category->name }}
+                                </legend>
+                                <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                    @foreach ($category->services as $service)
+                                        <label wire:key="public-service-{{ $service->id }}"
+                                            class="flex cursor-pointer items-start gap-2 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-700">
+                                            <input type="checkbox" wire:model="publicServiceIds" value="{{ $service->id }}"
+                                                class="mt-1 rounded border-zinc-300 text-emerald-600">
+                                            <span>{{ $service->name }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                        @empty
+                            <p class="rounded-lg bg-zinc-50 p-3 text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
+                                Escolha uma categoria para visualizar os serviços.
                             </p>
-                        @enderror
-
-                        @error('publicServiceIds.*')
-                            <p class="
-                                    mt-2 text-sm
-                                    text-red-600
-                                    dark:text-red-400
-                                ">
-                                {{ $message }}
-                            </p>
-                        @enderror
+                        @endforelse
+                        @error('publicServiceIds') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                        @error('publicServiceIds.*') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                     </div>
-                @else
-                    <div class="
-                            rounded-xl
-                            border border-dashed
-                            border-zinc-300
-                            px-4 py-5
-                            text-center
-                            text-sm
-                            text-zinc-500
-
-                            dark:border-zinc-700
-                            dark:text-zinc-400
-                        ">
-                        Selecione uma categoria para ver
-                        os serviços disponíveis.
-                    </div>
-                @endif
-
+                </section>
 
                 <div>
                     <label class="

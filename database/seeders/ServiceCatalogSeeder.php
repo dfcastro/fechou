@@ -516,6 +516,186 @@ class ServiceCatalogSeeder extends Seeder
 
         ];
 
+        // Expansão aditiva: mantém slugs, categorias e vínculos existentes.
+        // Cada novo serviço pode ser escolhido por profissionais de outras áreas.
+        $extraServices = [
+            'eletrica' => [
+                ['Instalação de ventiladores', 'instalacao-ventiladores', 'ventilador teto eletricista'],
+                ['Iluminação LED', 'iluminacao-led', 'led luminária iluminação eletricista'],
+                ['Quadros de distribuição', 'quadros-distribuicao', 'quadro disjuntor painel elétrica'],
+            ],
+            'manutencao' => [
+                ['Instalação de suportes de TV', 'instalacao-suportes-tv', 'suporte televisão tv parede instalação'],
+                ['Manutenção de piscinas', 'manutencao-piscinas', 'piscina limpeza filtro bomba'],
+                ['Reparos em portas e fechaduras', 'reparos-portas-fechaduras', 'fechadura porta dobradiça reparos'],
+                ['Instalação de cortinas e persianas', 'instalacao-cortinas-persianas', 'cortina persiana instalação'],
+            ],
+            'tecnologia' => [
+                ['Manutenção de notebooks', 'manutencao-notebooks', 'notebook laptop conserto manutenção'],
+                ['Formatação e instalação de programas', 'formatacao-instalacao-programas', 'computador formatação software windows'],
+                ['Cabeamento de rede', 'cabeamento-rede', 'rede cabeamento ethernet utp lan'],
+                ['Configuração de roteadores', 'configuracao-roteadores', 'roteador wifi wi-fi internet configuração'],
+                ['Recuperação de dados', 'recuperacao-dados', 'arquivos hd ssd recuperação dados'],
+            ],
+            'fotografia' => [
+                ['Fotografia de produtos', 'fotografia-produtos', 'produto ecommerce catálogo fotografia'],
+                ['Cobertura de eventos', 'cobertura-eventos-fotografia', 'festa fotografia eventos cobertura'],
+            ],
+            'contabilidade' => [
+                ['Emissão de notas fiscais', 'emissao-notas-fiscais', 'nota fiscal nf mei empresas'],
+            ],
+            'design' => [
+                ['Design para impressão', 'design-impressao', 'cartaz panfleto folder gráfica'],
+                ['Criação de apresentações', 'criacao-apresentacoes', 'slides powerpoint apresentação'],
+            ],
+            'construcao' => [
+                ['Instalação de gesso e drywall', 'instalacao-gesso-drywall', 'gesso drywall forro parede'],
+                ['Reparos em telhados', 'reparos-telhados', 'telhado telhas calha cobertura'],
+                ['Impermeabilização', 'impermeabilizacao', 'infiltração laje vedação impermeabilizante'],
+                ['Pintura comercial', 'pintura-comercial', 'pintor loja escritório parede'],
+                ['Instalação de revestimentos', 'instalacao-revestimentos', 'revestimento azulejo cerâmica porcelanato'],
+                ['Construção de muros', 'construcao-muros', 'muro alvenaria pedreiro'],
+            ],
+            'automotivo' => [
+                ['Diagnóstico automotivo', 'diagnostico-automotivo', 'scanner automotivo mecânico injeção'],
+                ['Funilaria e pintura', 'funilaria-pintura', 'funileiro pintura veículo carro'],
+                ['Troca de bateria', 'troca-bateria-automotiva', 'bateria carro alternador'],
+                ['Higienização automotiva', 'higienizacao-automotiva', 'higienização limpeza interna automóvel'],
+            ],
+            'refrigeracao-climatizacao' => [
+                ['Higienização de ar-condicionado', 'higienizacao-ar-condicionado', 'higienização ar condicionado limpeza split'],
+                ['Instalação de ventilação', 'instalacao-ventilacao', 'exaustor ventilação ventilador'],
+                ['Manutenção de câmaras frias', 'manutencao-camaras-frias', 'câmara fria refrigeração comercial'],
+            ],
+            'limpeza' => [
+                ['Limpeza de vidros', 'limpeza-vidros', 'vidraça janela fachada limpeza'],
+                ['Limpeza de caixas d’água', 'limpeza-caixas-agua', 'caixa d agua reservatório limpeza'],
+                ['Limpeza de terrenos', 'limpeza-terrenos', 'roçagem limpeza lote terreno'],
+            ],
+            'beleza' => [
+                ['Design de sobrancelhas', 'design-sobrancelhas', 'sobrancelha design beleza'],
+                ['Penteados para eventos', 'penteados-eventos', 'cabelo penteado casamento festa'],
+                ['Depilação', 'depilacao', 'depilação beleza estética'],
+            ],
+            'jardinagem' => [
+                ['Plantio de jardins', 'plantio-jardins', 'plantio plantas grama paisagismo'],
+                ['Irrigação de jardins', 'irrigacao-jardins', 'irrigação jardim aspersor'],
+                ['Limpeza de quintais', 'limpeza-quintais', 'quintal folhas jardim limpeza'],
+            ],
+            'marcenaria' => [
+                ['Montagem de armários', 'montagem-armarios', 'armário guarda-roupa montagem móveis'],
+                ['Instalação de prateleiras', 'instalacao-prateleiras', 'prateleira nicho parede madeira'],
+                ['Restauração de móveis', 'restauracao-moveis', 'restauração reparo móveis madeira'],
+            ],
+            'fretes-mudancas' => [
+                ['Pequenos carretos', 'pequenos-carretos', 'carreto pequeno transporte mudança'],
+                ['Entregas locais', 'entregas-locais', 'entrega rápida cidade transporte'],
+            ],
+            'assistencia-tecnica' => [
+                ['Conserto de fogões', 'conserto-fogoes', 'fogão forno reparo assistência técnica'],
+                ['Conserto de ventiladores', 'conserto-ventiladores', 'ventilador motor conserto'],
+            ],
+            'seguranca-eletronica' => [
+                ['Manutenção de câmeras e CFTV', 'manutencao-cftv', 'câmera cftv nvr dvr monitoramento'],
+                ['Configuração de sistemas de alarme', 'configuracao-alarmes', 'alarme sensores monitoramento'],
+                ['Automação residencial', 'automacao-residencial', 'casa inteligente automação residência'],
+                ['Automação rural', 'automacao-rural-seguranca', 'fazenda automação rural monitoramento'],
+            ],
+            'eventos' => [
+                ['Locação de equipamentos para eventos', 'locacao-equipamentos-eventos', 'aluguel festa mesas cadeiras som'],
+                ['Produção de eventos', 'producao-eventos', 'organização evento produção festa'],
+            ],
+        ];
+
+        foreach ($catalog as &$item) {
+            foreach ($extraServices[$item['slug']] ?? [] as [$name, $slug, $terms]) {
+                $item['services'][] = [
+                    'name' => $name,
+                    'slug' => $slug,
+                    'search_terms' => $terms,
+                ];
+            }
+        }
+        unset($item);
+
+        $newCategories = [
+            [
+                'name' => 'Telecomunicações',
+                'slug' => 'telecomunicacoes',
+                'search_terms' => 'internet fibra óptica antena telecom rede rádio rural',
+                'services' => [
+                    ['Instalação de internet rural', 'instalacao-internet-rural', 'internet fazenda sítio rural'],
+                    ['Instalação de antenas', 'instalacao-antenas', 'antena tv rádio recepção'],
+                    ['Instalação de fibra óptica', 'instalacao-fibra-optica', 'fibra ótica internet cabos'],
+                    ['Configuração de enlaces de rádio', 'configuracao-enlaces-radio', 'wireless rádio ponto a ponto'],
+                    ['Cabeamento estruturado', 'cabeamento-estruturado', 'rede utp patch panel infraestrutura'],
+                    ['Manutenção de redes de internet', 'manutencao-redes-internet', 'internet roteador conexão rede'],
+                    ['Instalação de repetidores Wi-Fi', 'instalacao-repetidores-wifi', 'wifi wi-fi cobertura amplificador'],
+                ],
+            ],
+            [
+                'name' => 'Serviços Rurais',
+                'slug' => 'servicos-rurais',
+                'search_terms' => 'fazenda sítio propriedade rural campo agro irrigação',
+                'services' => [
+                    ['Instalação de irrigação', 'instalacao-irrigacao-rural', 'irrigação rural aspersor gotejamento'],
+                    ['Manutenção de bombas d’água', 'manutencao-bombas-agua', 'bomba água poço motor fazenda'],
+                    ['Instalação e reparo de cercas', 'instalacao-reparo-cercas', 'cerca rural arame mourão propriedade'],
+                    ['Instalação de iluminação rural', 'instalacao-iluminacao-rural', 'iluminação fazenda curral'],
+                    ['Automação de equipamentos rurais', 'automacao-equipamentos-rurais', 'automação fazenda sensores'],
+                    ['Manutenção de instalações rurais', 'manutencao-instalacoes-rurais', 'fazenda galpão curral reparos'],
+                ],
+            ],
+            [
+                'name' => 'Cuidados com Pets',
+                'slug' => 'cuidados-pets',
+                'search_terms' => 'pet cachorro gato banho tosa cuidados animais',
+                'services' => [
+                    ['Banho e tosa', 'banho-tosa', 'cachorro gato pet banho tosa'],
+                    ['Passeio com cães', 'passeio-caes', 'passeador cachorro caminhada dog walker'],
+                    ['Hospedagem de pets', 'hospedagem-pets', 'hospedagem cachorro gato hotel pet'],
+                    ['Cuidador de pets', 'cuidador-pets', 'pet sitter cuidado domiciliar'],
+                    ['Adestramento de cães', 'adestramento-caes', 'adestrador cachorro treinamento'],
+                ],
+            ],
+            [
+                'name' => 'Educação e Aulas',
+                'slug' => 'educacao-aulas',
+                'search_terms' => 'professor aulas reforço escolar curso particular',
+                'services' => [
+                    ['Reforço escolar', 'reforco-escolar', 'reforço estudante escola dever'],
+                    ['Aulas de matemática', 'aulas-matematica', 'professor matemática particular'],
+                    ['Aulas de informática', 'aulas-informatica', 'computador informática professor'],
+                    ['Aulas de idiomas', 'aulas-idiomas', 'inglês espanhol idiomas professor'],
+                    ['Aulas de música', 'aulas-musica', 'violão teclado canto música'],
+                ],
+            ],
+            [
+                'name' => 'Serviços Administrativos',
+                'slug' => 'servicos-administrativos',
+                'search_terms' => 'secretaria escritório administrativo documentos digitalização',
+                'services' => [
+                    ['Digitação e formatação de documentos', 'digitacao-documentos', 'digitação documentos formatação'],
+                    ['Organização de arquivos', 'organizacao-arquivos', 'arquivo escritório documentos'],
+                    ['Assistência administrativa', 'assistencia-administrativa', 'secretaria administrativo escritório'],
+                    ['Digitalização de documentos', 'digitalizacao-documentos', 'scanner digitalização arquivos'],
+                ],
+            ],
+        ];
+
+        foreach ($newCategories as $item) {
+            $catalog[] = array_merge($item, [
+                'services' => array_map(
+                    fn (array $service) => [
+                        'name' => $service[0],
+                        'slug' => $service[1],
+                        'search_terms' => $service[2],
+                    ],
+                    $item['services']
+                ),
+            ]);
+        }
+
         foreach ($catalog as $categoryIndex => $item) {
             $category = ServiceCategory::query()->updateOrCreate(
                 [

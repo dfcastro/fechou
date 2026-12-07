@@ -26,6 +26,7 @@ class Business extends Model
         'logo_path',
         'profile_photo_path',
         'public_profile_enabled',
+        'primary_service_category_id',
         'public_slug',
         'public_description',
         'public_services',
@@ -86,6 +87,11 @@ class Business extends Model
         return $this->hasMany(BusinessPortfolioPhoto::class)
             ->orderBy('sort_order')
             ->orderBy('id');
+    }
+
+    public function primaryServiceCategory(): BelongsTo
+    {
+        return $this->belongsTo(ServiceCategory::class, 'primary_service_category_id');
     }
 
     public function services(): BelongsToMany

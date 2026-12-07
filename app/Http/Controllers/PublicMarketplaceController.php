@@ -20,6 +20,7 @@ class PublicMarketplaceController extends Controller
             ->publiclyListed()
             ->with([
                 'services.category',
+                'primaryServiceCategory',
                 'portfolioPhotos',
             ])
             ->latest()
@@ -85,6 +86,7 @@ class PublicMarketplaceController extends Controller
             ->publiclyListed()
             ->with([
                 'services.category',
+                'primaryServiceCategory',
                 'portfolioPhotos',
             ])
             ->when(
@@ -214,6 +216,7 @@ class PublicMarketplaceController extends Controller
             ->publiclyListed()
             ->with([
                 'services.category',
+                'primaryServiceCategory',
                 'portfolioPhotos',
             ])
             ->where(
