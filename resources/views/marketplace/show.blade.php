@@ -1,12 +1,93 @@
 @extends('layouts.marketplace')
 
-@section('title', $business->name . ' em ' . $business->city . ' | NegoZia')
+@php
+    $seoLocation = $business->city.($business->state ? ' / '.$business->state : '');
+    $seoPrimaryService = trim((string) (
+        $business->services->firstWhere('active', true)?->name
+        ?? (explode(',', (string) $business->public_services)[0] ?? '')
+    ));
+    $seoTitle = $seoPrimaryService !== ''
+        ? $seoPrimaryService.' em '.$seoLocation.' | '.$business->name.' - NegoZia'
+        : $business->name.' em '.$seoLocation.' | NegoZia';
+    $seoIntro = $seoPrimaryService !== ''
+        ? $seoPrimaryService.' em '.$seoLocation.' com '.$business->name.'. '
+        : 'Conheça '.$business->name.' em '.$seoLocation.'. ';
+    $seoSummary = \Illuminate\Support\Str::limit(
+        $seoIntro.(
+            $business->public_description
+                ?: 'Veja os serviços divulgados e entre em contato diretamente pelo NegoZia.'
+        ),
+        155
+    );
 
-@section(
-    'description',
-    $business->public_description
-        ?: 'Conheça os serviços de ' . $business->name . ' em ' . $business->city . ' no NegoZia.'
-)
+    $publicProfileUrl = route('marketplace.show', $business->public_slug);
+    $seoServices = $business->services
+        ->where('active', true)
+        ->pluck('name')
+        ->merge(
+            $business->public_services
+                ? array_map('trim', explode(',', $business->public_services))
+                : []
+        )
+        ->filter(fn ($name) => filled($name))
+        ->unique(fn ($name) => mb_strtolower($name))
+        ->values()
+        ->all();
+    $serviceArea = $business->city.($business->state ? ', '.$business->state : '').', Brasil';
+
+    $localProfileSchema = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'Service',
+                '@id' => $publicProfileUrl.'#services',
+                'name' => $seoPrimaryService ?: 'Serviços de '.$business->name,
+                'serviceType' => $seoServices,
+                'url' => $publicProfileUrl,
+                'provider' => [
+                    '@type' => 'Organization',
+                    'name' => $business->name,
+                    'url' => $publicProfileUrl,
+                ],
+                'areaServed' => [
+                    '@type' => 'Place',
+                    'name' => $serviceArea,
+                ],
+            ],
+            [
+                '@type' => 'BreadcrumbList',
+                '@id' => $publicProfileUrl.'#breadcrumb',
+                'itemListElement' => [
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 1,
+                        'name' => 'Início',
+                        'item' => route('home'),
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 2,
+                        'name' => 'Encontrar profissionais',
+                        'item' => route('marketplace.index'),
+                    ],
+                    [
+                        '@type' => 'ListItem',
+                        'position' => 3,
+                        'name' => $business->name,
+                        'item' => $publicProfileUrl,
+                    ],
+                ],
+            ],
+        ],
+    ];
+@endphp
+
+@section('title', $seoTitle)
+@section('description', $seoSummary)
+
+@push('seo-jsonld')
+<script type="application/ld+json">{!! json_encode($localProfileSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+@endpush
 
 @section('content')
 
