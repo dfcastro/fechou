@@ -107,6 +107,9 @@
         ->values();
 
     $serviceCount = $serviceNames->count();
+    $primaryCategory = $business->primaryServiceCategory
+        ?? $business->services->first()?->category;
+    $theme = \App\Support\MarketplaceCategoryTheme::for($primaryCategory?->slug);
     $whatsappUrl = $business->publicWhatsAppUrl();
 
     $profileUrl = route('marketplace.show', $business->public_slug);
@@ -116,11 +119,12 @@
 @endphp
 
 {{-- PROFILE HERO --}}
-<section class="relative isolate overflow-hidden bg-zinc-950 text-white">
+<section class="relative isolate overflow-hidden bg-zinc-950 text-white"
+    style="background: linear-gradient(125deg, {{ $theme['from'] }}, {{ $theme['to'] }});">
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
-        <div class="absolute -right-32 -top-40 size-[30rem] rounded-full bg-emerald-500/20 blur-3xl"></div>
-        <div class="absolute -bottom-56 left-1/4 size-[28rem] rounded-full bg-teal-500/15 blur-3xl"></div>
-        <div class="absolute inset-0 bg-gradient-to-br from-emerald-950/80 via-zinc-950/75 to-zinc-950"></div>
+        <div class="absolute -right-32 -top-40 size-[30rem] rounded-full bg-white/10 blur-3xl"></div>
+        <div class="absolute -bottom-56 left-1/4 size-[28rem] rounded-full bg-black/15 blur-3xl"></div>
+        <div class="absolute inset-0 bg-gradient-to-br from-zinc-950/50 via-zinc-950/25 to-zinc-950/70"></div>
         <div class="absolute -right-28 top-12 hidden size-96 rounded-full border border-white/10 lg:block"></div>
         <div class="absolute -right-6 top-24 hidden size-72 rounded-full border border-white/10 lg:block"></div>
     </div>
