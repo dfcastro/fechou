@@ -207,12 +207,15 @@
                             ->filter(fn ($name) => filled($name))
                             ->unique(fn ($name) => mb_strtolower($name))
                             ->values();
-                        $categoryName = $business->services
-                            ->first()?->category?->name;
+                        $primaryCategory = $business->primaryServiceCategory
+                            ?? $business->services->first()?->category;
+                        $categoryName = $primaryCategory?->name;
+                        $theme = \App\Support\MarketplaceCategoryTheme::for($primaryCategory?->slug);
                     @endphp
 
                     <article class="group flex min-w-0 flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-xl hover:shadow-emerald-950/5 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-900">
-                        <div class="relative h-36 overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 sm:h-40">
+                        <div class="relative h-36 overflow-hidden sm:h-40"
+                            style="background: linear-gradient(125deg, {{ $theme['from'] }}, {{ $theme['to'] }});">
                             @if ($workPhoto)
                                 <a href="{{ route('marketplace.show', $business->public_slug) }}"
                                     class="block h-full w-full" aria-label="Ver trabalhos de {{ $business->name }}">
@@ -222,15 +225,7 @@
                                     <span class="absolute inset-0 bg-gradient-to-t from-zinc-950/35 via-transparent to-transparent" aria-hidden="true"></span>
                                 </a>
                             @else
-                                {{-- Ilustração decorativa, sem simular fotos de trabalhos ou avaliações. --}}
-                                <div aria-hidden="true" class="absolute -right-6 -top-12 size-44 rounded-full border border-white/10 bg-white/5"></div>
-                                <div aria-hidden="true" class="absolute right-12 top-4 size-24 rounded-full border border-white/10"></div>
-                                <div aria-hidden="true" class="absolute inset-0 flex items-center justify-center">
-                                    <svg class="size-20 text-emerald-100/20 sm:size-24" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2.5">
-                                        <rect x="19" y="30" width="58" height="44" rx="9" />
-                                        <path d="M35 30v-6a7 7 0 0 1 7-7h12a7 7 0 0 1 7 7v6M19 48h58M42 44h12v8H42z" />
-                                    </svg>
-                                </div>
+                                @include('marketplace.partials.category-banner-art', ['theme' => $theme])
                                 <span class="absolute left-5 top-5 inline-flex max-w-[calc(100%-2.5rem)] items-center gap-1.5 rounded-full border border-white/20 bg-black/15 px-3 py-1.5 text-xs font-medium text-white">
                                     <svg aria-hidden="true" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-4.35 6-11a6 6 0 0 0-12 0c0 6.65 6 11 6 11Z" />
