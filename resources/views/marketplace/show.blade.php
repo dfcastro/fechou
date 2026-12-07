@@ -27,10 +27,6 @@
 
     $serviceCount = $serviceNames->count();
     $whatsappUrl = $business->publicWhatsAppUrl();
-    $whatsappMessage = 'Olá! Encontrei seu perfil no NegoZia e gostaria de saber mais sobre seus serviços.';
-    $contactUrl = $whatsappUrl
-        ? $whatsappUrl . '?text=' . rawurlencode($whatsappMessage)
-        : null;
 
     $profileUrl = route('marketplace.show', $business->public_slug);
     $shareUrl = 'https://wa.me/?text=' . rawurlencode(
@@ -116,15 +112,19 @@
                     </p>
                 @endif
 
-                @if ($contactUrl)
-                    <a href="{{ $contactUrl }}" target="_blank" rel="noopener noreferrer"
-                        class="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:w-auto">
+                @if ($whatsappUrl)
+                    <form method="POST" action="{{ route('marketplace.contact.whatsapp', $business->public_slug) }}"
+                        target="_blank" class="mt-6">
+                        @csrf
+                        <button type="submit"
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 sm:w-auto">
                         <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.53 0 .2 5.33.2 11.88c0 2.09.55 4.14 1.6 5.94L.1 24l6.34-1.66a11.81 11.81 0 0 0 5.64 1.44h.01c6.54 0 11.87-5.33 11.87-11.88 0-3.17-1.24-6.15-3.44-8.42Zm-8.44 18.3a9.78 9.78 0 0 1-4.99-1.36l-.36-.21-3.75.98 1-3.65-.24-.38a9.83 9.83 0 1 1 8.34 4.62Zm5.39-7.36c-.29-.15-1.73-.85-2-.95-.27-.1-.47-.14-.67.15-.2.29-.76.95-.93 1.15-.17.19-.34.22-.63.07-.29-.14-1.23-.45-2.34-1.44-.87-.77-1.45-1.72-1.62-2.01-.17-.29-.02-.45.13-.6.13-.13.29-.34.44-.51.14-.17.19-.29.29-.48.1-.2.05-.37-.03-.51-.07-.14-.66-1.59-.91-2.17-.24-.57-.48-.49-.66-.5h-.56c-.19 0-.5.07-.76.36s-1 1-1 2.44 1.03 2.83 1.17 3.02c.15.19 2.03 3.1 4.91 4.35.68.29 1.2.47 1.61.6.68.22 1.3.19 1.79.12.54-.08 1.73-.71 1.98-1.4.24-.68.24-1.27.17-1.4-.07-.12-.27-.19-.56-.34Z" />
                         </svg>
-                        Conversar pelo WhatsApp
-                        <span aria-hidden="true">↗</span>
-                    </a>
+                            Conversar pelo WhatsApp
+                            <span aria-hidden="true">↗</span>
+                        </button>
+                    </form>
                 @endif
             </div>
         </div>
@@ -229,12 +229,16 @@
                 </div>
 
                 <div class="space-y-4 px-6 py-6">
-                    @if ($contactUrl)
-                        <a href="{{ $contactUrl }}" target="_blank" rel="noopener noreferrer"
-                            class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-center text-sm font-bold text-white transition hover:bg-emerald-700">
-                            Chamar no WhatsApp
-                            <span aria-hidden="true">↗</span>
-                        </a>
+                    @if ($whatsappUrl)
+                        <form method="POST" action="{{ route('marketplace.contact.whatsapp', $business->public_slug) }}"
+                            target="_blank">
+                            @csrf
+                            <button type="submit"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3.5 text-center text-sm font-bold text-white transition hover:bg-emerald-700">
+                                Chamar no WhatsApp
+                                <span aria-hidden="true">↗</span>
+                            </button>
+                        </form>
                     @endif
 
                     @if ($business->phone)
