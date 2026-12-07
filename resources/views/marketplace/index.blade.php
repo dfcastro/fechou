@@ -15,31 +15,20 @@
 @endphp
 
 {{-- BUSCA PRINCIPAL --}}
-<section class="relative isolate overflow-hidden border-b border-emerald-100 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0">
-        <div class="absolute -right-36 -top-44 size-[28rem] rounded-full bg-emerald-100/70 blur-3xl dark:bg-emerald-900/20"></div>
-        <div class="absolute -left-40 bottom-0 size-96 rounded-full bg-teal-50 blur-3xl dark:bg-teal-950/20"></div>
-    </div>
-
-    <div class="relative mx-auto max-w-7xl px-5 pb-10 pt-11 sm:px-6 sm:pb-14 sm:pt-14 lg:px-8">
+<section class="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <div class="mx-auto max-w-7xl px-5 pb-7 pt-8 sm:px-6 sm:pb-8 sm:pt-9 lg:px-8">
         <div class="max-w-3xl">
-            <p class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold tracking-wide text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300">
-                <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
-                Profissionais e serviços na sua cidade
-            </p>
-
-            <h1 class="mt-5 text-3xl font-extrabold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-5xl">
-                Encontre o profissional
-                <span class="text-emerald-600 dark:text-emerald-400">certo para você.</span>
+            <h1 class="text-3xl font-extrabold tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+                Encontre profissionais
             </h1>
-            <p class="mt-4 max-w-2xl text-sm leading-7 text-zinc-600 dark:text-zinc-300 sm:text-base">
-                Pesquise o que precisa, conheça os serviços disponíveis e fale diretamente com quem pode atender você.
+            <p class="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300 sm:text-base">
+                Busque por serviço e cidade e fale diretamente com quem pode atender você.
             </p>
         </div>
 
         <form action="{{ route('marketplace.index') }}" method="GET"
             role="search" aria-label="Buscar profissionais"
-            class="mt-8 grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl shadow-zinc-950/5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] md:items-end">
+            class="mt-5 grid gap-3 rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3 dark:border-zinc-800 dark:bg-zinc-900 sm:p-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] md:items-end">
             <div class="min-w-0">
                 <label for="marketplace-service" class="mb-2 block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
                     Qual serviço você procura?
@@ -94,88 +83,51 @@
                 Buscar
             </button>
         </form>
-    </div>
-</section>
-
-{{-- FILTROS DE CATEGORIA --}}
-@if ($categories->isNotEmpty())
-    <section class="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950" aria-labelledby="category-filters-heading">
-        <div class="mx-auto max-w-7xl px-5 py-6 sm:px-6 lg:px-8">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h2 id="category-filters-heading" class="text-sm font-bold text-zinc-950 dark:text-white">
-                        Explore por categoria
-                    </h2>
-                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                        Somente categorias com profissionais publicados.
-                    </p>
-                </div>
+        {{-- FILTROS: junto ao formulário para não criar outro painel. --}}
+        @if ($categories->isNotEmpty())
+            <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <h2 id="category-filters-heading" class="text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                    Explore por categoria
+                </h2>
+                <nav aria-labelledby="category-filters-heading" class="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+                    <a href="{{ route('marketplace.index', array_filter(['servico' => $service, 'cidade' => $city], fn ($value) => $value !== '')) }}"
+                        @class([
+                            'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition',
+                            'border-emerald-600 bg-emerald-600 text-white' => $category === '',
+                            'border-zinc-200 bg-white text-zinc-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-emerald-950/30' => $category !== '',
+                        ])
+                        @if ($category === '') aria-current="true" @endif>
+                        Todas
+                    </a>
+                    @foreach ($categories as $categoryItem)
+                        <a href="{{ route('marketplace.index', array_filter(['servico' => $service, 'cidade' => $city, 'categoria' => $categoryItem->slug], fn ($value) => $value !== '')) }}"
+                            @class([
+                                'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition',
+                                'border-emerald-600 bg-emerald-600 text-white' => $category === $categoryItem->slug,
+                                'border-zinc-200 bg-white text-zinc-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-emerald-950/30' => $category !== $categoryItem->slug,
+                            ])
+                            @if ($category === $categoryItem->slug) aria-current="true" @endif>
+                            {{ $categoryItem->name }}
+                        </a>
+                    @endforeach
+                </nav>
                 @if ($hasSearchFilters)
                     <a href="{{ route('marketplace.index') }}"
-                        class="inline-flex shrink-0 items-center text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
-                        Limpar todos os filtros
+                        class="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400 sm:ml-auto">
+                        Limpar filtros
                     </a>
                 @endif
             </div>
-
-            <nav aria-label="Filtrar profissionais por categoria" class="mt-4 flex flex-wrap gap-2">
-                <a href="{{ route('marketplace.index', array_filter(['servico' => $service, 'cidade' => $city], fn ($value) => $value !== '')) }}"
-                    @class([
-                        'inline-flex items-center rounded-full border px-4 py-2 text-sm font-semibold transition',
-                        'border-emerald-600 bg-emerald-600 text-white' => $category === '',
-                        'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-emerald-950/30' => $category !== '',
-                    ])
-                    @if ($category === '') aria-current="true" @endif>
-                    Todas as categorias
-                </a>
-                @foreach ($categories as $categoryItem)
-                    <a href="{{ route('marketplace.index', array_filter(['servico' => $service, 'cidade' => $city, 'categoria' => $categoryItem->slug], fn ($value) => $value !== '')) }}"
-                        @class([
-                            'inline-flex items-center rounded-full border px-4 py-2 text-sm font-semibold transition',
-                            'border-emerald-600 bg-emerald-600 text-white' => $category === $categoryItem->slug,
-                            'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-emerald-950/30' => $category !== $categoryItem->slug,
-                        ])
-                        @if ($category === $categoryItem->slug) aria-current="true" @endif>
-                        {{ $categoryItem->name }}
-                    </a>
-                @endforeach
-            </nav>
-        </div>
-    </section>
-@endif
-
-{{-- LINKS LOCAIS REAIS: somente áreas com profissionais publicados --}}
-@if ($localCategoryPages->isNotEmpty())
-    <section class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950"
-        aria-labelledby="local-pages-title">
-        <div class="mx-auto max-w-7xl px-5 py-6 sm:px-6 lg:px-8">
-            <h2 id="local-pages-title" class="text-sm font-bold text-zinc-950 dark:text-white">
-                Encontre serviços por cidade
-            </h2>
-            <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                Localidades e categorias com profissionais realmente disponíveis no catálogo.
-            </p>
-            <nav aria-label="Serviços disponíveis por cidade" class="mt-3 flex flex-wrap gap-2">
-                @foreach ($localCategoryPages->take(12) as $localPage)
-                    <a href="{{ route('marketplace.local', ['categoria' => $localPage['category_slug'], 'uf' => strtolower($localPage['uf']), 'cidade' => $localPage['city_slug']]) }}"
-                        class="inline-flex rounded-full border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:border-emerald-500 hover:bg-emerald-50 dark:border-emerald-900 dark:bg-zinc-900 dark:text-emerald-300">
-                        {{ $localPage['category_name'] }} em {{ $localPage['city'] }} / {{ $localPage['uf'] }}
-                    </a>
-                @endforeach
-            </nav>
-        </div>
-    </section>
-@endif
+        @endif
+    </div>
+</section>
 
 {{-- RESULTADOS --}}
-<section class="bg-zinc-50 py-10 dark:bg-zinc-950 sm:py-12">
+<section class="bg-zinc-50 py-8 dark:bg-zinc-950 sm:py-10">
     <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
         <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
-                <p class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400">
-                    Resultados da busca
-                </p>
-                <h2 class="mt-1 text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
+                <h2 class="text-xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-2xl">
                     Profissionais encontrados
                 </h2>
                 @if ($activeCategoryName)
@@ -401,6 +353,24 @@
                     <span aria-hidden="true">→</span>
                 </a>
             </aside>
+        @endif
+
+        {{-- Navegação SEO secundária: links reais disponíveis sem atrapalhar a busca. --}}
+        @if ($localCategoryPages->isNotEmpty())
+            <nav class="mt-9 border-t border-zinc-200 pt-5 dark:border-zinc-800"
+                aria-label="Outros serviços por cidade">
+                <h2 class="text-sm font-bold text-zinc-900 dark:text-white">
+                    Encontre serviços por cidade
+                </h2>
+                <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                    @foreach ($localCategoryPages->take(12) as $localPage)
+                        <a href="{{ route('marketplace.local', ['categoria' => $localPage['category_slug'], 'uf' => strtolower($localPage['uf']), 'cidade' => $localPage['city_slug']]) }}"
+                            class="text-xs font-medium text-zinc-600 underline-offset-4 hover:text-emerald-700 hover:underline dark:text-zinc-400 dark:hover:text-emerald-400">
+                            {{ $localPage['category_name'] }} em {{ $localPage['city'] }} / {{ $localPage['uf'] }}
+                        </a>
+                    @endforeach
+                </div>
+            </nav>
         @endif
     </div>
 </section>

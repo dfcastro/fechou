@@ -54,7 +54,7 @@ class MarketplaceSearchExperienceTest extends TestCase
     {
         $this->get(route('marketplace.index'))
             ->assertOk()
-            ->assertSee('Encontre o profissional')
+            ->assertSee('Encontre profissionais')
             ->assertSee('Qual serviço você procura?')
             ->assertSee('Em qual cidade?')
             ->assertSee('Nenhum profissional encontrado nesta busca')
@@ -62,6 +62,31 @@ class MarketplaceSearchExperienceTest extends TestCase
             ->assertSee('name="servico"', false)
             ->assertSee('name="cidade"', false)
             ->assertSee(route('register'));
+    }
+
+    public function test_search_shows_real_results_before_secondary_local_seo_links(): void
+    {
+        [, $service] = $this->categoryWithService('Tecnologia', 'tecnologia');
+        $this->businessWithService('Oficina Local', $service);
+
+        $response = $this->get(route('marketplace.index'));
+        $response->assertOk()
+            ->assertSee('Encontre profissionais')
+            ->assertSee('Explore por categoria')
+            ->assertSee('Oficina Local')
+            ->assertSee('Encontre serviços por cidade');
+
+        $html = $response->getContent();
+
+        $this->assertLessThan(
+            strpos($html, 'Encontre serviços por cidade'),
+            strpos($html, 'Profissionais encontrados')
+        );
+        $this->assertLessThan(
+            strpos($html, 'Profissionais encontrados'),
+            strpos($html, 'Explore por categoria')
+        );
+        $this->assertSame(1, substr_count($html, 'Encontre serviços por cidade'));
     }
 
     public function test_category_chips_include_only_categories_with_published_professionals(): void
