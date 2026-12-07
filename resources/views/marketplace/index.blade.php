@@ -89,10 +89,10 @@
                 <h2 id="category-filters-heading" class="text-xs font-bold text-zinc-600 dark:text-zinc-300">
                     Explore por categoria
                 </h2>
-                <nav aria-labelledby="category-filters-heading" class="flex min-w-0 flex-wrap gap-2">
+                <nav aria-labelledby="category-filters-heading" class="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
                     <a href="{{ route('marketplace.index', array_filter(['servico' => $service, 'cidade' => $city], fn ($value) => $value !== '')) }}"
                         @class([
-                            'inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition',
+                            'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition',
                             'border-emerald-600 bg-emerald-600 text-white' => $category === '',
                             'border-zinc-200 bg-white text-zinc-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-emerald-950/30' => $category !== '',
                         ])
@@ -102,7 +102,7 @@
                     @foreach ($categories as $categoryItem)
                         <a href="{{ route('marketplace.index', array_filter(['servico' => $service, 'cidade' => $city, 'categoria' => $categoryItem->slug], fn ($value) => $value !== '')) }}"
                             @class([
-                                'inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition',
+                                'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition',
                                 'border-emerald-600 bg-emerald-600 text-white' => $category === $categoryItem->slug,
                                 'border-zinc-200 bg-white text-zinc-700 hover:border-emerald-300 hover:bg-emerald-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-emerald-950/30' => $category !== $categoryItem->slug,
                             ])
