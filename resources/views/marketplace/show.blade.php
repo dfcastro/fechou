@@ -3,7 +3,11 @@
 @php
     $seoLocation = $business->city.($business->state ? ' / '.$business->state : '');
     $seoPrimaryService = trim((string) (
-        $business->services->firstWhere('active', true)?->name
+        $business->services->first(
+            fn ($service) => $service->active
+                && $service->service_category_id === $business->primary_service_category_id
+        )?->name
+        ?? $business->services->firstWhere('active', true)?->name
         ?? (explode(',', (string) $business->public_services)[0] ?? '')
     ));
     $seoTitle = $seoPrimaryService !== ''
