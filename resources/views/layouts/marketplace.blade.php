@@ -17,6 +17,7 @@
     @endphp
     <title>{{ $seoTitle }}</title>
     @include('partials.public-seo', compact('seoTitle', 'seoDescription', 'seoUrl'))
+    @stack('seo-jsonld')
     @include('partials.brand-icons')
 
     @vite([
