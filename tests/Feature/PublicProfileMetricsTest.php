@@ -95,7 +95,7 @@ class PublicProfileMetricsTest extends TestCase
         $url = route('marketplace.contact.whatsapp', $business->public_slug);
 
         $this->assertSame(2, substr_count($html, 'action="'.$url.'"'));
-        $this->assertSame(2, substr_count($html, 'target="_blank"'));
+        $this->assertSame(2, preg_match_all('/<form\\b[^>]*target="_blank"/', $html));
     }
 
     public function test_unpublished_profiles_and_profiles_without_whatsapp_cannot_be_contacted(): void
