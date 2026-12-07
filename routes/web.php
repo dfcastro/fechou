@@ -51,6 +51,11 @@ Route::get(
     [PublicMarketplaceController::class, 'show']
 )->name('marketplace.show');
 
+Route::post(
+    'empresas/{slug}/contato-whatsapp',
+    [PublicMarketplaceController::class, 'contactWhatsApp']
+)->middleware('throttle:30,1')->name('marketplace.contact.whatsapp');
+
 
 /*
 |--------------------------------------------------------------------------

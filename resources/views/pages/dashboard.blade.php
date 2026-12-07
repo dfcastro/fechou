@@ -4,6 +4,7 @@ use App\Enums\PlanFeature;
 use App\Models\Business;
 use App\Models\Quote;
 use App\Services\SubscriptionService;
+use App\Services\BusinessProfileMetricsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -44,6 +45,17 @@ new #[Title('Dashboard | Negozia')]
     public function business()
     {
         return Auth::user()->business;
+    }
+
+    #[Computed]
+    public function publicProfileMetrics(): array
+    {
+        if (! $this->business) {
+            return ['views' => 0, 'whatsapp_clicks' => 0];
+        }
+
+        return app(BusinessProfileMetricsService::class)
+            ->lastThirtyDays($this->business);
     }
 
     #[Computed]
@@ -2012,6 +2024,50 @@ new #[Title('Dashboard | Negozia')]
 
     </div>
 
+
+    {{-- VISIBILIDADE DO PERFIL PÚBLICO --}}
+    @if ($this->hasPublicProfile)
+        <section class="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:p-6"
+            aria-labelledby="profile-metrics-heading">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                        Sua vitrine profissional
+                    </p>
+                    <h2 id="profile-metrics-heading" class="mt-1 text-lg font-bold text-zinc-950 dark:text-white">
+                        Interesse nos seus serviços
+                    </h2>
+                    <p class="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                        Últimos 30 dias. A contagem começa após a publicação desta melhoria.
+                    </p>
+                </div>
+                <a href="{{ route('marketplace.show', $this->business->public_slug) }}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex rounded-lg border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-400 dark:hover:bg-emerald-950/30">
+                    Ver minha vitrine ↗
+                </a>
+            </div>
+            <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-950">
+                    <p class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Visualizações do perfil</p>
+                    <p class="mt-2 text-3xl font-bold tabular-nums text-zinc-950 dark:text-white">
+                        {{ number_format($this->publicProfileMetrics['views'], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                        Uma visualização por sessão a cada 30 minutos, sem contar suas próprias visitas.
+                    </p>
+                </div>
+                <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-950">
+                    <p class="text-xs font-semibold text-zinc-600 dark:text-zinc-300">Cliques no WhatsApp</p>
+                    <p class="mt-2 text-3xl font-bold tabular-nums text-zinc-950 dark:text-white">
+                        {{ number_format($this->publicProfileMetrics['whatsapp_clicks'], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                        Cliques nos botões de contato, não confirma conversas ou clientes conquistados.
+                    </p>
+                </div>
+            </div>
+        </section>
+    @endif
 
     {{-- ========================================================= --}}
     {{-- PRIMEIRO ACESSO - DASHBOARD --}}

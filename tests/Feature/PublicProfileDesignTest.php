@@ -37,7 +37,7 @@ class PublicProfileDesignTest extends TestCase
             ->assertSee('Atendimento residencial em Almenara.')
             ->assertSee('Conversar pelo WhatsApp')
             ->assertSee('Compartilhar perfil')
-            ->assertSee('https://wa.me/5533988887777', false);
+            ->assertSee(route('marketplace.contact.whatsapp', $business->public_slug));
     }
 
     public function test_page_without_optional_description_still_looks_complete(): void

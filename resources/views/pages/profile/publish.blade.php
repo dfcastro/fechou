@@ -362,6 +362,14 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
             <p class="text-xs text-zinc-500 dark:text-zinc-400">
                 O perfil publicado exibirá seu nome profissional, cidade, serviços e WhatsApp de contato.
             </p>
+            <p class="mt-2 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
+                Nome exibido atualmente: <strong>{{ auth()->user()?->business?->name }}</strong>.
+                Para corrigir maiúsculas, minúsculas ou o nome da empresa,
+                <a href="{{ route('settings.business') }}" wire:navigate
+                    class="font-semibold text-emerald-700 underline dark:text-emerald-400">
+                    edite o nome em Minha empresa
+                </a>.
+            </p>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-3">
