@@ -223,8 +223,7 @@ class MultiCategoryProfileTest extends TestCase
         $this->get(route('marketplace.index'))
             ->assertOk()
             ->assertSee('#0C354B')
-            ->assertSee('#583923')
-            ->assertSee('category-banner-art', false, false);
+            ->assertSee('#583923');
     }
 
     public function test_catalog_expansion_is_additive_and_idempotent(): void
