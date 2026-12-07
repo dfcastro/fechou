@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Business;
 use App\Models\ServiceCategory;
 use App\Services\BrazilianCityService;
+use App\Services\BusinessProfileMetricsService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -204,7 +206,9 @@ class PublicMarketplaceController extends Controller
     }
 
     public function show(
-        string $slug
+        string $slug,
+        Request $request,
+        BusinessProfileMetricsService $metrics
     ): View {
         $business = Business::query()
             ->publiclyListed()
@@ -218,9 +222,33 @@ class PublicMarketplaceController extends Controller
             )
             ->firstOrFail();
 
+        $metrics->recordView($business, $request);
+
         return view(
             'marketplace.show',
             compact('business')
+        );
+    }
+
+    public function contactWhatsApp(
+        string $slug,
+        Request $request,
+        BusinessProfileMetricsService $metrics
+    ): RedirectResponse {
+        $business = Business::query()
+            ->publiclyListed()
+            ->where('public_slug', $slug)
+            ->firstOrFail();
+
+        $whatsappUrl = $business->publicWhatsAppUrl();
+        abort_unless($whatsappUrl, 404);
+
+        $metrics->recordWhatsAppClick($business, $request);
+
+        $message = 'Olá! Encontrei seu perfil no NegoZia e gostaria de saber mais sobre seus serviços.';
+
+        return redirect()->away(
+            $whatsappUrl.'?text='.rawurlencode($message)
         );
     }
 }
