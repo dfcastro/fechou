@@ -45,6 +45,64 @@ class PublicSeoTest extends TestCase
             ->assertSee('rel="canonical" href="'.route('marketplace.show', $business->public_slug).'"', false);
     }
 
+    public function test_public_profile_emphasizes_real_service_city_and_uf_for_local_search(): void
+    {
+        $business = Business::factory()->create([
+            'name' => 'Montador do Vale',
+            'public_profile_enabled' => true,
+            'public_slug' => 'montador-do-vale',
+            'city' => 'Almenara',
+            'state' => 'MG',
+            'public_services' => 'Montagem de móveis, Reparos',
+            'public_description' => 'Montagem de guarda-roupas e armários sob agendamento.',
+        ]);
+
+        $response = $this->get(route('marketplace.show', $business->public_slug));
+
+        $response->assertOk()
+            ->assertSee('<title>Montagem de móveis em Almenara / MG | Montador do Vale - NegoZia</title>', false)
+            ->assertSee('Montagem de móveis em Almenara / MG com Montador do Vale.')
+            ->assertSee('rel="canonical" href="'.route('marketplace.show', $business->public_slug).'"', false);
+
+        preg_match_all(
+            '#<script type="application/ld\\+json">(.*?)</script>#s',
+            $response->getContent(),
+            $matches
+        );
+
+        $this->assertCount(2, $matches[1]);
+
+        $profileJson = json_decode($matches[1][1], true, 512, JSON_THROW_ON_ERROR);
+        $service = $profileJson['@graph'][0];
+        $breadcrumbs = $profileJson['@graph'][1];
+
+        $this->assertSame('Service', $service['@type']);
+        $this->assertSame('Montagem de móveis', $service['name']);
+        $this->assertSame('Montador do Vale', $service['provider']['name']);
+        $this->assertSame('Almenara, MG, Brasil', $service['areaServed']['name']);
+        $this->assertSame(['Montagem de móveis', 'Reparos'], $service['serviceType']);
+        $this->assertSame('BreadcrumbList', $breadcrumbs['@type']);
+        $this->assertCount(3, $breadcrumbs['itemListElement']);
+        $this->assertArrayNotHasKey('aggregateRating', $service);
+    }
+
+    public function test_profile_without_a_specific_service_does_not_invent_one(): void
+    {
+        $business = Business::factory()->create([
+            'name' => 'Empresa Genérica',
+            'public_profile_enabled' => true,
+            'public_slug' => 'empresa-generica',
+            'city' => 'Almenara',
+            'state' => 'MG',
+            'public_services' => 'Serviços diversos',
+        ]);
+
+        $this->get(route('marketplace.show', $business->public_slug))
+            ->assertOk()
+            ->assertSee('Serviços diversos em Almenara / MG | Empresa Genérica - NegoZia')
+            ->assertDontSee('5 estrelas');
+    }
+
     public function test_brand_assets_are_present(): void
     {
         $this->assertFileExists(public_path('favicon.svg'));
