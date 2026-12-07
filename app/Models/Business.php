@@ -76,6 +76,11 @@ class Business extends Model
         return $this->hasMany(Quote::class);
     }
 
+    public function profileDailyMetrics(): HasMany
+    {
+        return $this->hasMany(BusinessProfileDailyMetric::class);
+    }
+
     public function portfolioPhotos(): HasMany
     {
         return $this->hasMany(BusinessPortfolioPhoto::class)
