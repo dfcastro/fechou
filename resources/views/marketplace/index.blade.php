@@ -208,18 +208,11 @@
                                 </a>
                             @else
                                 @include('marketplace.partials.category-banner-art', ['theme' => $theme])
-                                <span class="absolute left-5 top-5 inline-flex max-w-[calc(100%-2.5rem)] items-center gap-1.5 rounded-full border border-white/20 bg-black/15 px-3 py-1.5 text-xs font-medium text-white">
-                                    <svg aria-hidden="true" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-4.35 6-11a6 6 0 0 0-12 0c0 6.65 6 11 6 11Z" />
-                                        <circle cx="12" cy="10" r="2" />
-                                    </svg>
-                                    <span class="truncate">Serviços em {{ $business->city }}</span>
-                                </span>
                             @endif
                         </div>
 
                         <div class="flex flex-1 flex-col px-5 pb-5">
-                            <div class="-mt-7 flex items-end justify-between gap-3">
+                            <div class="-mt-7 flex items-end gap-3">
                                 <div class="relative z-10 flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-emerald-50 text-xl font-bold text-emerald-700 shadow-sm dark:border-zinc-900 dark:bg-emerald-950 dark:text-emerald-300">
                                     @if ($business->profile_photo_path)
                                         <img src="{{ asset('storage/'.$business->profile_photo_path) }}"
@@ -231,11 +224,6 @@
                                         {{ mb_strtoupper(mb_substr($business->name, 0, 1)) }}
                                     @endif
                                 </div>
-                                @if ($categoryName)
-                                    <span class="mb-1 max-w-[65%] truncate rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                        {{ $categoryName }}
-                                    </span>
-                                @endif
                             </div>
 
                             <h3 class="mt-4 line-clamp-2 min-h-7 break-words text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
@@ -244,13 +232,20 @@
                                 </a>
                             </h3>
 
-                            <p class="mt-1 flex items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-                                <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-4.35 6-11a6 6 0 0 0-12 0c0 6.65 6 11 6 11Z" />
-                                    <circle cx="12" cy="10" r="2" />
-                                </svg>
-                                {{ $business->city }}@if ($business->state) / {{ $business->state }}@endif
-                            </p>
+                            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                <p class="flex min-w-0 items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400">
+                                    <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s6-4.35 6-11a6 6 0 0 0-12 0c0 6.65 6 11 6 11Z" />
+                                        <circle cx="12" cy="10" r="2" />
+                                    </svg>
+                                    {{ $business->city }}@if ($business->state) / {{ $business->state }}@endif
+                                </p>
+                                @if ($categoryName)
+                                    <span class="max-w-full rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                        {{ $categoryName }}
+                                    </span>
+                                @endif
+                            </div>
                             @if ($otherCategories->isNotEmpty())
                                 <p class="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
                                     Também atua em:
@@ -266,10 +261,6 @@
                             @if ($business->public_description)
                                 <p class="mt-4 line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
                                     {{ $business->public_description }}
-                                </p>
-                            @else
-                                <p class="mt-4 line-clamp-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-                                    Conheça os serviços oferecidos e fale diretamente com o profissional.
                                 </p>
                             @endif
 

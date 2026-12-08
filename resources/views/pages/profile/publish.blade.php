@@ -122,25 +122,8 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
     public function descriptionExample(): string
     {
         $category = $this->categories->firstWhere('id', (int) $this->categoryId);
-        $name = Str::lower((string) $category?->name);
 
-        if (str_contains($name, 'móve') || str_contains($name, 'marcen')) {
-            return 'Ex.: Trabalho com montagem e instalação de móveis, com atendimento em domicílio e cuidado nos acabamentos.';
-        }
-
-        if (str_contains($name, 'elétr') || str_contains($name, 'eletr')) {
-            return 'Ex.: Faço instalações e reparos elétricos residenciais, com atendimento na cidade e região.';
-        }
-
-        if (str_contains($name, 'limpeza') || str_contains($name, 'faxina')) {
-            return 'Ex.: Ofereço limpeza residencial e comercial, com atendimento mediante agendamento.';
-        }
-
-        if (str_contains($name, 'reforma') || str_contains($name, 'constru')) {
-            return 'Ex.: Realizo pequenos reparos e reformas, com atenção aos detalhes e ao acabamento.';
-        }
-
-        return 'Ex.: Atendo clientes da região com serviços de qualidade. Conte brevemente o que você faz e onde atende.';
+        return \App\Support\ProfileDescriptionExample::for($category?->slug);
     }
 
     public function updatedProfilePhoto(): void
@@ -643,12 +626,17 @@ new #[Title('Divulgar meus serviços | Negozia')] class extends Component
                 Conte um pouco sobre seu trabalho <span class="font-normal text-zinc-500">(opcional)</span>
             </label>
             <p class="mb-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                Diga quais serviços realiza, onde atende e o que considera importante no seu trabalho.
-                Não precisa ser um texto longo.
+                Uma apresentação curta ajuda o cliente a entender seu trabalho antes de entrar em contato.
+                Conte o que você faz, onde atende e como funciona o orçamento.
             </p>
             <textarea id="profile-description" rows="4" wire:model="description" maxlength="1000"
-                placeholder="{{ $this->descriptionExample }}"
+                placeholder="Escreva sua apresentação com suas próprias palavras..."
+                aria-describedby="profile-description-example"
                 class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white"></textarea>
+            <p id="profile-description-example" class="mt-2 rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2 text-xs leading-5 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+                <span class="font-semibold">Sugestão para sua área:</span> {{ $this->descriptionExample }}
+                <span class="block text-emerald-800/80 dark:text-emerald-200/80">Adapte o exemplo à sua experiência real. Ele não será publicado automaticamente.</span>
+            </p>
             @error('description') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
 
