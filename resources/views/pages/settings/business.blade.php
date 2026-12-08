@@ -82,6 +82,17 @@ new #[Title('Empresa | Negozia')]
             ->get();
     }
 
+    #[Computed]
+    public function publicDescriptionExample(): string
+    {
+        $category = $this->serviceCategories->firstWhere(
+            'id',
+            (int) $this->publicServiceCategoryId
+        );
+
+        return \App\Support\ProfileDescriptionExample::for($category?->slug);
+    }
+
     /** @return list<int> */
     private function selectedPublicCategoryIds(): array
     {
@@ -1660,14 +1671,18 @@ new #[Title('Empresa | Negozia')]
                             text-zinc-700
                             dark:text-zinc-300
                         ">
-                        Sobre a empresa
+                        Apresentação do profissional (opcional)
                     </label>
+                    <p class="mb-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                        Ajude quem visita seu perfil a entender seus serviços, região de atendimento e como solicitar um orçamento.
+                    </p>
 
                     <textarea
                         wire:model="publicDescription"
                         rows="4"
                         maxlength="1000"
-                        placeholder="Conte rapidamente o que sua empresa faz e por que o cliente deveria entrar em contato."
+                        aria-describedby="business-public-description-example"
+                        placeholder="Escreva uma apresentação curta com suas próprias palavras..."
                         class="
                             w-full rounded-lg
                             border border-zinc-300
@@ -1684,6 +1699,13 @@ new #[Title('Empresa | Negozia')]
                             dark:text-white
                         "
                     ></textarea>
+                    <p id="business-public-description-example"
+                        class="mt-2 rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2 text-xs leading-5 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+                        <span class="font-semibold">Sugestão para sua área:</span> {{ $this->publicDescriptionExample }}
+                        <span class="block text-emerald-800/80 dark:text-emerald-200/80">
+                            Adapte o texto ao trabalho que você realmente oferece. O exemplo não será salvo automaticamente.
+                        </span>
+                    </p>
 
                     @error('publicDescription')
                         <p class="
