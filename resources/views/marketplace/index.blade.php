@@ -262,10 +262,6 @@
                                 <p class="mt-4 line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
                                     {{ $business->public_description }}
                                 </p>
-                            @else
-                                <p class="mt-4 line-clamp-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-                                    Conheça os serviços oferecidos e fale diretamente com o profissional.
-                                </p>
                             @endif
 
                             @if ($serviceNames->isNotEmpty())
