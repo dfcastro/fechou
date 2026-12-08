@@ -68,10 +68,13 @@ class MarketplacePresentationPolishTest extends TestCase
             ->assertDontSee('Conheça os serviços oferecidos e fale diretamente com o profissional.')
             ->getContent();
 
-        $this->assertLessThan(
-            strpos($html, 'Tecnologia</span>'),
-            strpos($html, 'Almenara / MG')
+        // City and category sit together below the professional name,
+        // regardless of indentation and whitespace in rendered Blade HTML.
+        $this->assertMatchesRegularExpression(
+            '/<div class="mt-2 flex flex-wrap items-center justify-between gap-2">.*?Almenara\\s*\\/\\s*MG.*?<span[^>]*>\\s*Tecnologia\\s*<\\/span>/s',
+            $html
         );
+
         $this->assertLessThan(
             strpos($html, 'Almenara / MG'),
             strpos($html, 'Oficina do Vale')
